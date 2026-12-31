@@ -1,4 +1,4 @@
-﻿# 元梦农场助手 · 电脑版 Win7 通用版（经典窗口界面 · 解压即用 · v1.4）
+﻿# 元梦农场助手 · 电脑版 Win7 通用版（经典窗口界面 · 解压即用 · v1.5）
 
 ## 为什么 Win7 是这个版本
 
@@ -10,7 +10,7 @@
 | Pillow 13 | ❌ 不支持 Python 3.8 / Win7 | 换成 **Pillow 7.2.0**（Pillow 官方文档里 Win7 测过的最后一代；引擎只用到 ImageGrab.grab / crop / convert("L") / resize(Image.BILINEAR)，7.2 全都有） |
 | UCRT 运行库 | Win7 SP1 默认没有（要 KB2999226） | 把 Python 3.8.10 安装器自带的 **ucrt.msi**（官方）里的 `ucrtbase.dll` + 40 个 `api-ms-win-*.dll` 放到 `python64\` / `python32\` 根目录（app-local 部署），没打过补丁的 Win7 SP1 也能跑 |
 
-界面是**经典 tkinter 窗口界面**（`farm_client.py`），引擎是同一套 `farm_client.py + ym_farm_bot.py`（跟手机版 v1.46 / WinUI 3 版 v2.6 完全同步：录制/回放、备用路线/复位、画面自检防撞歪、失败重试、收花按成熟时刻自动排、收动物自动排下一轮、**读倒计时自动排下一轮**、浇水加速、自动来回切换、断网/波动恢复自动重登、缤纷果坊整点窗口、定点+间隔，外加「关于与更新」作者/声明/在线检查更新）。
+界面是**经典 tkinter 窗口界面**（`farm_client.py`），引擎是同一套 `farm_client.py + ym_farm_bot.py`（跟手机版 v1.47 / WinUI 3 版 v2.7 完全同步：录制/回放、备用路线/复位、画面自检防撞歪、失败重试、收花按成熟时刻自动排、收动物自动排下一轮、**读倒计时自动排下一轮**、浇水加速、自动来回切换、断网/波动恢复自动重登、缤纷果坊整点窗口、定点+间隔，外加「关于与更新」作者/声明/在线检查更新）。
 
 ## 包里有什么
 
@@ -55,13 +55,13 @@
 - 老版本坑照旧：Win7 上「微软雅黑 UI」字体没有，Tk 自动退回系统字体，界面照常显示（只是字形略不同）。
 - 如果 Win7 真的遇到缺 DLL 提示（极老的 Win7 SP1 没装任何 VC 运行库），包里 `python64/vcruntime140.dll`、`ucrtbase.dll`、`api-ms-win-crt-*.dll` 已经都在，正常不会缺。
 
-## v1.1/v1.2/v1.3/v1.4：关于与在线更新
+## v1.1/v1.2/v1.3/v1.4/v1.5：关于与在线更新
 
 - 窗口底部状态栏右侧多了 **「关于与更新」** 按钮（只在手动点击时弹窗，不会影响 WinUI 3 后端把它隐藏起来当引擎用）。
-- 弹窗内容：`元梦农场助手 · Win7 经典版 v1.4`、`作者：Jerry　·　元梦之星 ID：独钓万古`、`GitHub 项目地址：github.com/JERRYYZQ/yuanmeng-farm-helper`（蓝色可点击，用默认浏览器打开项目地址；v1.2 起不再指向个人主页）、`声明：仅供学习交流与个人使用，请勿用于商业用途或违反游戏规则的行为。`、当前版本、**检查更新** 按钮与状态文字。
-- 检查更新走 GitHub 网页跳转，不用 API（避免匿名限流）：`/releases/latest` 的 302 Location 取最新 tag → `/releases/expanded_assets/<tag>` 里按附件名 `yuanmeng-farm-helper-win7-v<版本>.zip` 找最高版本 → 与当前 `1.4` 按数字段比较。
+- 弹窗内容：`元梦农场助手 · Win7 经典版 v1.5`、`作者：Jerry　·　元梦之星 ID：独钓万古`、`GitHub 项目地址：github.com/JERRYYZQ/yuanmeng-farm-helper`（蓝色可点击，用默认浏览器打开项目地址；v1.2 起不再指向个人主页）、`声明：仅供学习交流与个人使用，请勿用于商业用途或违反游戏规则的行为。`、当前版本、**检查更新** 按钮与状态文字。
+- 检查更新走 GitHub 网页跳转，不用 API（避免匿名限流）：`/releases/latest` 的 302 Location 取最新 tag → `/releases/expanded_assets/<tag>` 里按附件名 `yuanmeng-farm-helper-win7-v<版本>.zip` 找最高版本 → 与当前 `1.5` 按数字段比较。
   - 有新版 → 询问「现在用浏览器打开新版下载吗？」，打开的是 Release 里的新版压缩包链接（解压覆盖原文件夹，配置和录制保留）。
-  - 已是最新 → 弹「当前已经是最新版本 v1.4」。
+  - 已是最新 → 弹「当前已经是最新版本 v1.5」。
   - 失败（没网/连不上 GitHub）→ 状态显示原因，并询问要不要打开发布页在浏览器里手动看。
 - 兼容 Python 3.8.10：用 `urllib.request` + 系统代理（Windows Internet 选项），线程里查、`root.after` 回 UI；实测 v1.1 能解析 `v1.41-pc2.3`，v1.3 解析 `v1.45-pc2.5` 正常。
 
@@ -83,3 +83,11 @@
 - 实现：新增 `countdown_ocr.py`（纯 Pillow：多掩膜 Otsu 二值化 + 24×32 字形模板 Jaccard 匹配 + 两遍分类；支持数字、`:`、中文单位 天/时/分/秒）；`farm_client.py` 增加 `countdown = {"sel", "items": {task: {enabled, roi, fmt, last_text, last_sec, last_ts, next_ts, cal_ts}}}` 配置、`_cd_after_task()` / 校准弹窗 / 状态文字；`farm_service.py` hello 升到 2.6 并新增 `set_countdown` / `set_countdown_sel` / `countdown_calibrate` 命令。
 - 已验证：包内 Python 3.8.10 + Pillow 7.2 中 `countdown_ocr` 模板预热并正常识别（24 套模板）；`farm_client.py` 在 Py3.8 下语法/导入/界面构建正常；根目录 `%TEMP%\test_cd_client.py`、`test_cd_dialog.py`、`test_cd_service.py` 全部通过；校准弹窗预览截图确认 Win7 界面正常。
 - 版本：`farm_client.APP_VERSION = 1.4`（`APP_VERSION_LABEL = "Win7 经典版 v1.4"`）。
+
+## v1.5：宽松框选自动定位倒计时 + 校准预览显示时长（与安卓 v1.47 / WinUI 3 v2.7 同步）
+
+- 修复真实游戏白底卡片橙字「20:57成熟」框住整张卡片时 `没切出数字` 的问题：`countdown_ocr.py` 的 `recognize_timer` 在整块识别失败后，会在 ROI 内用局部对比度（26/60 两档阈值）找文字行候选并逐行试读，自动定位到倒计时小行；第 2 帧带第 1 帧的 `sub_roi` 作为 `hint_roi`，两帧读同一行、也更快。
+- 校准弹窗：提示改成「框大一点、比如整张卡片也行，会自动在框里找倒计时」；预览结果同时显示「第1帧：0:20:57（= 20分57秒） · 第2帧：… · 按此排期 = 20分57秒」，并固定提示「时:分」会把 20:57 当成 20小时57分、默认「时:分:秒」最稳；自动定位后下方放大显示实际读取的小行；失败文案不再要求「把框收紧」。
+- 运行时：`_cd_after_task` 第 2 帧传 `hint_roi=r1.get("sub_roi")`，日志写「已在框内自动定位到倒计时」与实际时长语义；原有两帧校验、失败回退、定点/间隔语义不变。
+- 验证：真实截图缩略图 1064×665 宽松框（整张鱼饵卡）读取 `0:20:57 = 1257 秒`、`auto_located=True`、hint 流程两帧一致；模拟手机分辨率 3008×1880 同样读取成功；5 组合成图（白底橙字、深色 HUD、日时分秒、中文单位、手机小字）全过；包内 Python 3.8.10 + Pillow 7.2 实测通过。
+- 版本：`farm_client.APP_VERSION = 1.5`（`Win7 经典版 v1.5`）。
