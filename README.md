@@ -18,11 +18,11 @@
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| 安卓手机 / 平板 | [`yuanmeng-farm-helper-android-v1.48.apk`](../../releases/latest/download/yuanmeng-farm-helper-android-v1.48.apk) | 单 APK；v1.48 修复真机白底卡片橙字「22:41成熟」被读成 17:00 / 0:41（行投影整行候选 + 跳过卡片边框 + 原框/内缩/放宽补救）；保留读倒计时自动排下一轮、收动物自动排下一轮、离开游戏自动暂停、低亮度挂机、小米澎湃 OS 超级岛上岛、平板适配 |
-| Windows 10 / 11（64 位，1809+） | [`yuanmeng-farm-helper-winui3-v2.8.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-v2.8.zip) | WinUI 3 界面，解压双击 exe 即用（内置 Python 3.12）；v2.8 同步修复「22:41成熟」识别（「排期」页截屏校准 + 自动读倒计时排期） |
-| Windows 7 / 32 位老电脑 | [`yuanmeng-farm-helper-win7-v1.6.zip`](../../releases/latest/download/yuanmeng-farm-helper-win7-v1.6.zip) | 经典界面，内置 Python 3.8（32 + 64 位），双击「元梦农场助手.bat」；v1.6 同步修复「22:41成熟」识别并回归验证 |
-| 安卓源码 | [`yuanmeng-farm-helper-android-source-v1.48.zip`](../../releases/latest/download/yuanmeng-farm-helper-android-source-v1.48.zip) | Java 原生工程（不含签名密钥） |
-| 电脑版源码 | [`yuanmeng-farm-helper-winui3-source-v2.8.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-source-v2.8.zip) | WinUI 3 工程 + Python 后端 / 回放引擎 / 倒计时 OCR 源码（含整行候选与三级补救） |
+| 安卓手机 / 平板 | [`yuanmeng-farm-helper-android-v1.49.apk`](../../releases/latest/download/yuanmeng-farm-helper-android-v1.49.apk) | 单 APK；v1.49 修复整张大框选时整块 OCR 误读成 `0:08` 的问题：整块读数不再直接早退，框内文字行候选一起比较按置信度选最高；同时修复整图 ROI 误回收截图 Bitmap。保留读倒计时自动排下一轮、收动物自动排下一轮、离开游戏自动暂停、低亮度挂机、小米澎湃 OS 超级岛上岛、平板适配 |
+| Windows 10 / 11（64 位，1809+） | [`yuanmeng-farm-helper-winui3-v2.9.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-v2.9.zip) | WinUI 3 界面，解压双击 exe 即用（内置 Python 3.12）；v2.9 同步修复整张大框选误读 `0:08`（「排期」页截屏校准 + 自动读倒计时排期） |
+| Windows 7 / 32 位老电脑 | [`yuanmeng-farm-helper-win7-v1.7.zip`](../../releases/latest/download/yuanmeng-farm-helper-win7-v1.7.zip) | 经典界面，内置 Python 3.8（32 + 64 位），双击「元梦农场助手.bat」；v1.7 同步修复整张大框选误读 `0:08` 并回归验证 |
+| 安卓源码 | [`yuanmeng-farm-helper-android-source-v1.49.zip`](../../releases/latest/download/yuanmeng-farm-helper-android-source-v1.49.zip) | Java 原生工程（不含签名密钥） |
+| 电脑版源码 | [`yuanmeng-farm-helper-winui3-source-v2.9.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-source-v2.9.zip) | WinUI 3 工程 + Python 后端 / 回放引擎 / 倒计时 OCR 源码（含整块+行候选统一评分） |
 
 ## 📖 详细说明
 
@@ -38,6 +38,7 @@
 - **收动物自动排下一轮（v1.45 / v2.5 / v1.3，默认关闭）**：在「排期」页打开开关并选动物时长后，自动运行【星宝农场-收动物】成功即把下一轮排到「收完时刻 + 实测间隔」：8 小时动物 → 5 小时 25 分、16 小时 → 10 小时 50 分、32 小时 → 21 小时 40 分；「测一遍」不改排期；切换档位按上次收完锚点立刻重算；关掉开关恢复任务行自己的定点 / 间隔。
 - **读倒计时自动排下一轮（v1.46 / v2.6 / v1.4，默认关闭）**：不用手填固定时长——把任务录制最后停在游戏里显示倒计时的界面，在「排期」页选好任务和格式后点「截屏校准」，在截屏上拖框圈住倒计时并「识别预览」确认两帧读数正常；之后每次自动运行成功，脚本自己连截两帧读倒计时，把下一轮排到归零后的准确时刻（带秒格式多留 2.5 秒、只到分钟格式多留 1 分钟）。钓鱼 / 收动物 / 收花 / 收加工物 / 收贵宾 / 小岛顾客 1·6·12·24 小时都通用，受装备、农场加成缩短也照样准；读失败自动回退任务行定点 / 间隔，不影响这次运行；「测一遍」不改排期。优先级：读倒计时锚点 > 收动物锚点 > 水成熟锚点 > 任务行定点 / 间隔。
 - **读倒计时宽松框选修复（v1.47 / v2.7 / v1.5）**：真实游戏白底卡片橙字「20:57成熟」时，框住整张卡片（或只框数字行）都能自动在框内定位倒计时小行再识别；校准预览会把「框内实际读到的小行」放大显示，并同时显示「文本 = 实际时长」（如 `0:20:57（= 20分57秒）`），还会提示「时:分」会把 20:57 当成 20小时57分、默认「时:分:秒」最稳；运行时第 2 帧沿用第 1 帧定位结果，两帧读同一行更稳也更快。
+- **读倒计时整框误读 0:08 修复（v1.49 / v2.9 / v1.7）**：整张鱼饵卡片框进大 ROI 时，整块 OCR 曾碰巧拼出 `0:08（= 8分）` 并因早退直接返回；现在整块读数只作为候选之一，仍会扫描框内文字行，所有读数按 score 比较取最高（真机 `23:47` 候选 1.03+ 胜过整块 0.88）。同时修复安卓 ROI 为整张图时 `Bitmap.createBitmap` 返回原图、被误 recycle 导致后续候选崩溃的问题。
 - **读倒计时 22:41 识别修复（v1.48 / v2.8 / v1.6）**：真机白底卡片橙字「22:41成熟」（格式「时:分」）被读成 `17:00（= 1天17小时）` 或 `0:41` 的问题已修：整行文字带候选优先用水平投影定位并跳过卡片边框，候选按「原框 → 内缩 5% → 左右放宽 25% / 上下放宽 15%」三级补救，安卓另把数字相似度门槛 0.74→0.62、数字个数得分 0.03→0.05；最终真机 3008×1880 截图三组 ROI 均读出 22:41 = 81660 秒。
 - **一整套任务**：收花、浇水、动物、鱼、加工物、贵宾、小岛顾客预约（1/6/12/24 小时）、奇迹农场缤纷果坊整点窗口、星宝农场 ⇄ 星宝小岛 ⇄ 奇迹农场自动来回切换。
 - **断网 / 掉线恢复**：网络波动后自动检测，画面停在掉线 / 登录界面时自动重新登录回农场。
@@ -45,7 +46,7 @@
 - **低亮度挂机（安卓 v1.43）**：自动运行时切到游戏后由 App 自己保持屏幕常亮并把背光压到最低（全透明、不拦触摸），脚本点击/拖动、挡路自检和断线重登检测都照常工作；回到本 App / 暂停 / 急停立即恢复亮度，不改系统亮度设置；不要同时开小米系统「游戏息屏挂机」。
 - **关于与在线更新（三端统一）**：关于页展示作者 Jerry、元梦之星 ID 独钓万古、GitHub 项目地址 `github.com/JERRYYZQ/yuanmeng-farm-helper`（可点击，v1.42 / v2.4 / v1.2 起由个人主页改为项目地址）和声明；「检查更新」会查 GitHub 最新 Release，发现新版本弹窗并用浏览器打开新版下载链接（安卓自动检查 + 手动按钮；Windows 端在「更多设置 / 关于与更新」）。
 - **安卓版细节**：单 APK；无障碍服务，不依赖电脑与 Shizuku；液态玻璃底栏 / 顶栏 / 侧栏真实折射；深色 / 浅色跟随系统；平板自适应布局（侧栏、悬浮底栏开关）；小米澎湃 OS 实况通知上岛。
-- **电脑版细节**：WinUI 3 深色界面（运行页 / 任务页 / 自动排期页 / 更多设置页）；回放时锁键鼠、画面自检防撞歪、失败重试；v2.2 起内置便携 Python，换电脑解压即用；v2.5 起自动排期页含收动物自动排下一轮；v2.6 起自动排期页含读倒计时自动排下一轮（截屏校准 + 纯 Pillow OCR，不依赖 tesseract）；v2.7 起校准页支持宽松框选自动定位倒计时小行、预览显示实际时长与格式语义；v2.8 起修复真机 22:41 识别为 17:00 / 0:41；设置页带作者 / 声明 / 在线更新。
+- **电脑版细节**：WinUI 3 深色界面（运行页 / 任务页 / 自动排期页 / 更多设置页）；回放时锁键鼠、画面自检防撞歪、失败重试；v2.2 起内置便携 Python，换电脑解压即用；v2.5 起自动排期页含收动物自动排下一轮；v2.6 起自动排期页含读倒计时自动排下一轮（截屏校准 + 纯 Pillow OCR，不依赖 tesseract）；v2.7 起校准页支持宽松框选自动定位倒计时小行、预览显示实际时长与格式语义；v2.8 起修复真机 22:41 识别为 17:00 / 0:41；v2.9 起整块大 ROI 与框内行候选一起比较，修复整块误读 0:08；设置页带作者 / 声明 / 在线更新。
 
 ## 📱 安卓版怎么用
 
@@ -72,8 +73,8 @@
 
 ## 🗂 源码说明
 
-- 安卓源码（`yuanmeng-farm-helper-android-source-v1.48.zip`）：`src/` 下 32 个 Java 类（`Animal.java`：收动物自动排下一轮；`Countdown.java / CountdownOcr.java / CountdownDialog.java`：读倒计时自动排期、纯 Java 倒计时 OCR（v1.48 整行文字带候选 + 三级补救 + 完整读数优先）与悬浮校准弹窗；`ForegroundGuard.java`：前台窗口识别 / 离开游戏保护；`Update.java`：作者信息 + 在线检查更新 + GitHub 项目地址；`DimHang.java`：低亮度挂机；另有 `Recorder`、`Engine`、`FarmAccessibilityService`、`LiquidGlassBar`、`GlassNavRail`、`SuperIsland`、`TimeWheelDialog` 等）、`res/`、`AndroidManifest.xml`、`build.ps1`（aapt2 → javac → d8 → apksigner 命令行构建）。
-- 电脑版源码（`yuanmeng-farm-helper-winui3-source-v2.8.zip`）：`YmFarmUI/`（WinUI 3，.NET 10 + Windows App SDK 2.7.2，设置页含关于 + 在线更新 + 项目地址链接，自动排期页含收动物自动排下一轮与读倒计时自动排下一轮）、`farm_service.py`（WinUI 后端 IPC，协议 2.8）、`farm_client.py`（tkinter 客户端 + 调度 + Win7 关于与更新 + 读倒计时排期（宽松框选预览））、`countdown_ocr.py`（纯 Pillow 倒计时 OCR + 框内文字行自动定位）、`ym_farm_bot.py`（回放引擎）、测试脚本。
+- 安卓源码（`yuanmeng-farm-helper-android-source-v1.49.zip`）：`src/` 下 32 个 Java 类（`Animal.java`：收动物自动排下一轮；`Countdown.java / CountdownOcr.java / CountdownDialog.java`：读倒计时自动排期、纯 Java 倒计时 OCR（v1.49 整块与行候选统一评分 + 完整读数优先）与悬浮校准弹窗；`ForegroundGuard.java`：前台窗口识别 / 离开游戏保护；`Update.java`：作者信息 + 在线检查更新 + GitHub 项目地址；`DimHang.java`：低亮度挂机；另有 `Recorder`、`Engine`、`FarmAccessibilityService`、`LiquidGlassBar`、`GlassNavRail`、`SuperIsland`、`TimeWheelDialog` 等）、`res/`、`AndroidManifest.xml`、`build.ps1`（aapt2 → javac → d8 → apksigner 命令行构建）。
+- 电脑版源码（`yuanmeng-farm-helper-winui3-source-v2.9.zip`）：`YmFarmUI/`（WinUI 3，.NET 10 + Windows App SDK 2.7.2，设置页含关于 + 在线更新 + 项目地址链接，自动排期页含收动物自动排下一轮与读倒计时自动排下一轮）、`farm_service.py`（WinUI 后端 IPC，协议 2.9）、`farm_client.py`（tkinter 客户端 + 调度 + Win7 关于与更新 + 读倒计时排期（宽松框选预览））、`countdown_ocr.py`（纯 Pillow 倒计时 OCR + 框内文字行自动定位）、`ym_farm_bot.py`（回放引擎）、测试脚本。
 
 ## ⚠️ 说明
 
@@ -83,6 +84,7 @@
 
 ## 📝 版本
 
+- **安卓版 v1.49 / WinUI 3 v2.9 / Win7 经典版 v1.7**（2026-12-31）：修复整张大框选时整块 OCR 误读 `0:08` 的问题。根因：`recognize_timer` / `CountdownOcr.recognize` 只要整块 ROI 识别成功就立即返回，跳过框内文字行候选；大 ROI 混入卡片/水面/按钮背景后，整块 Otsu 掩膜会拼出假 `0:08`（score 约 0.84），而框内真实 `23:47` 行候选分数约 1.03~1.14。修复：整块读数仅作为候选之一参与比较，始终继续扫描框内文字行候选，按 score 取最高（`auto_located=true` 时预览框会缩到真正的那一行）；只有真正胜出且 score ≥ 0.95 的框才用于跳过重叠碎片候选。另修安卓 `cropAndMasks`：整图 ROI 时 `Bitmap.createBitmap(img,...)` 会返回原图，不能再无条件 `recycle`，否则后续候选崩溃。验证：真机截图大 ROI 复现整块 0:08，修复后 Python 与 Android 17 模拟器都读出 `23:47 = 85620 秒`（Android 12 项自测全 PASS），原 `22:41` 三组 ROI 与电脑版回归全过；最终 APK 核验 versionCode 50 / versionName 1.49。
 - **安卓版 v1.48 / WinUI 3 v2.8 / Win7 经典版 v1.6**（2026-12-31）：修复真机白底卡片橙字「22:41成熟」（格式「时:分」）被读成 `17:00（= 1天17小时）` 或 `0:41` 的问题。安卓 `CountdownOcr.java`：`findRuns` 跳过卡片竖/横边框，`lineCandidates` 新增水平投影整行文字带候选并优先使用（连通域细长比上限 6→14）；`recognize` 每个候选按「原框 → 内缩 5% → 左右各放宽 25% / 上下各放宽 15%（不超出原 ROI）」三级补救，成功框重叠 > 50% 去重、取最高分；数字相似度门槛 0.74→0.62，数字个数得分 0.03→0.05，防止只读到 `0:41` 反超完整 `22:41`。电脑版 `countdown_ocr.py + farm_client.py` 同套整行候选 / 边框剔除 / 三级补救策略并回归通过（Win7 v1.6 / WinUI 3 v2.8，协议 2.8）。验证：真机 3008×1880 截图三组 ROI 均读出 `22:41 = 81660 秒`，Android 17 模拟器 14 项自测全 PASS（22:41 三条 21~84ms），电脑版 5 组合成图 + 真机缩略图 / 放大图 / hint 流程全过，`test_service.py` 18 项全过；最终 APK 核验 versionCode 49 / versionName 1.48。
 - **安卓版 v1.47 / WinUI 3 v2.7 / Win7 经典版 v1.5**（2026-12-31）：修复「读倒计时自动排下一轮」在真实游戏白底卡片橙字「20:57成熟」下框选整张卡片会报「没切出数字 · 识别失败」的问题：OCR 现在先整块识别，失败时在 ROI 内按局部对比度 26/60 双阈值 + 连通域合并定位文字行候选（最多 8 个、按得分排序去重），自动缩到倒计时小行再识别；第 2 帧沿用第 1 帧定位结果（`hint_roi`）两帧读同一行。校准弹窗提示改「框大一点（比如整张卡片）也行，会自动在框内找倒计时」，预览放大显示实际读到的小行并输出「文本（= 实际时长）」（如 `0:20:57（= 20分57秒）`），提示「时:分」会把 20:57 当成 20小时57分、默认「时:分:秒」最稳；失败不再让用户收紧框。三端同步：安卓 `CountdownOcr.java` 新增 `lineCandidates / durationText / Result.subRoi / autoLocated`（v1.47，versionCode 48），电脑版 `countdown_ocr.py + farm_client.py`（Win7 v1.5 / WinUI 3 v2.7，协议 2.7）。验证：真实截图 1064×665 整卡宽松框读到 `0:20:57 = 1257 秒`、`autoLocated=true`，3008×1880 放大图通过，5 组合成图全过，Android 17 模拟器 `loose-card / real-loose / real-3008-loose` 全 PASS。
 - **安卓版 v1.46 / WinUI 3 v2.6 / Win7 经典版 v1.4**（2026-12-31）：三端同步新增「读倒计时自动排下一轮」（默认关闭）：不用手填固定时长，把任务录制停在显示倒计时的界面，在「排期」页选任务/格式 →「截屏校准」拖框圈住倒计时 →「识别预览」确认两帧读数正常 → 保存并启用；之后每次自动运行成功连截两帧读倒计时，把下一轮排到归零后的准确时刻（带秒格式 `第2帧时刻 + 读数 + 2.5 秒`；只到分钟格式额外多留 1 分钟），钓鱼/加工/贵宾/顾客受装备或农场加成缩短也准；两帧校验 + 最多 2 次尝试，失败自动回退任务行定点/间隔，「测一遍」不改排期。安卓新增 `CountdownOcr.java / Countdown.java / CountdownDialog.java`（悬浮校准弹窗，需悬浮窗权限；首次校准不预置框，手拖圈住数字）；电脑版新增 `countdown_ocr.py`，WinUI 3 自动排期页新增「读倒计时自动排下一轮」卡片。
