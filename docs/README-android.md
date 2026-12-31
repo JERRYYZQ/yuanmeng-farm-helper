@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.41 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.42 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1131,3 +1131,12 @@ v1.26 补：
   - 模拟器当前没外网（`ping 8.8.8.8` 100% 丢包、网络状态 `PARTIAL_CONNECTIVITY`），所以模拟器里自动检查显示「检查更新失败：timeout」——是模拟器离线，不是代码问题；失败提示 + 手动打开发布页逻辑正常。
   - 把 `Update.java` 拿到 PC JVM 上直接测试（走本机系统代理 127.0.0.1:7890）：`check()` 成功解析当前最新 Release `v1.40-pc2.2` → latest=1.40、下载链接 `.../releases/download/v1.40-pc2.2/yuanmeng-farm-helper-android-v1.40.apk`；`compareVersion("1.41","1.40")=1`、`("1.40","1.41")=-1`、`("1.41","1.41")=0`、`("2.10","2.9")=1` 均正确。
   - 真机/带代理的手机网络可正常连 GitHub；若手机直连不了 GitHub，会提示失败并可点「打开发布页」用浏览器看。
+
+---
+
+## 54. v1.42：关于页 GitHub 链接改为项目地址
+
+- 「关于与更新」卡片里的 GitHub 按钮改为 `GitHub 项目地址：github.com/JERRYYZQ/yuanmeng-farm-helper`，点击用浏览器打开 `https://github.com/JERRYYZQ/yuanmeng-farm-helper`（不再指向个人主页 `github.com/JERRYYZQ`）。
+- `Update.java`：`GITHUB_URL` 改为仓库地址，新增 `GITHUB_DISPLAY = "github.com/JERRYYZQ/yuanmeng-farm-helper"`；`REPO_URL = GITHUB_URL`；版本 `VERSION_NAME = "1.42"`、`VERSION_LABEL = "v1.42"`，在线更新逻辑不变。
+- 版本：versionCode 43 / versionName 1.42（`AndroidManifest.xml`、`build.ps1` 同步改）。
+- 验证：APK 重新编译并签名；PC JVM 复测 `Update.check()` 解析最新 Release `v1.42-pc2.4` → latest=1.42、hasUpdate=false、APK 下载链接正确。
