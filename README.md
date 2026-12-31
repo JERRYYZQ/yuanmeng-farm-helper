@@ -4,6 +4,12 @@
 >
 > 支持 **安卓手机 · 平板（单 APK）** 和 **Windows 电脑（WinUI 3 / Win7 经典版）**，都自带运行环境，不需要装 Python、不需要电脑辅助、不需要 Shizuku。
 
+## 🖼 界面预览
+
+| 安卓版（任务页运行中） | WinUI 3 电脑版（深色） | Win7 经典版 |
+|---|---|---|
+| ![安卓版](docs/screenshots/phone-tasks-running.png) | ![WinUI 3 电脑版](docs/screenshots/winui3-run-dark.png) | ![Win7 版](docs/screenshots/win7-ui.png) |
+
 ## 📥 下载
 
 到 [Releases 最新版本](../../releases/latest) 下载：
@@ -15,6 +21,12 @@
 | Windows 7 / 32 位老电脑 | [`yuanmeng-farm-helper-win7.zip`](../../releases/latest/download/yuanmeng-farm-helper-win7.zip) | 经典界面，内置 Python 3.8（32 + 64 位），双击「元梦农场助手.bat」 |
 | 安卓源码 | [`yuanmeng-farm-helper-android-source-v1.40.zip`](../../releases/latest/download/yuanmeng-farm-helper-android-source-v1.40.zip) | Java 原生工程（不含签名密钥） |
 | 电脑版源码 | [`yuanmeng-farm-helper-winui3-source-v2.2.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-source-v2.2.zip) | WinUI 3 工程 + Python 后端 / 回放引擎源码 |
+
+## 📖 详细说明
+
+- [安卓版详细说明](docs/README-android.md)（录制、任务、定点 / 间隔、小米超级岛、平板适配说明）
+- [WinUI 3 电脑版说明](docs/README-winui3.md)（界面与真实引擎、浇水排期、源码构建）
+- [Win7 经典版说明](docs/README-win7.md)
 
 ## ✨ 功能亮点
 
