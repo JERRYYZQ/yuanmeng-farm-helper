@@ -1,4 +1,4 @@
-# 元梦农场助手（元梦之星 · 星宝农场 / 奇迹农场 自动收菜）
+﻿# 元梦农场助手（元梦之星 · 星宝农场 / 奇迹农场 自动收菜）
 
 > 在游戏里自己录一遍操作 → 助手记住你的点击 / 划屏 / 摇杆手势 → 之后按你设的定时自动回放。
 >
@@ -18,11 +18,11 @@
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| 安卓手机 / 平板 | [`yuanmeng-farm-helper-android-v1.45.apk`](../../releases/latest/download/yuanmeng-farm-helper-android-v1.45.apk) | 单 APK；新增「收动物自动排下一轮」（8/16/32 小时动物实测间隔，测一遍不改排期），保留离开游戏自动暂停、低亮度挂机、小米澎湃 OS 超级岛上岛、平板适配 |
-| Windows 10 / 11（64 位，1809+） | [`yuanmeng-farm-helper-winui3-v2.5.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-v2.5.zip) | WinUI 3 界面，解压双击 exe 即用（内置 Python 3.12）；v2.5 新增收动物自动排下一轮，「排期」页可查看状态 |
-| Windows 7 / 32 位老电脑 | [`yuanmeng-farm-helper-win7-v1.3.zip`](../../releases/latest/download/yuanmeng-farm-helper-win7-v1.3.zip) | 经典界面，内置 Python 3.8（32 + 64 位），双击「元梦农场助手.bat」；v1.3 同步收动物自动排下一轮 |
-| 安卓源码 | [`yuanmeng-farm-helper-android-source-v1.45.zip`](../../releases/latest/download/yuanmeng-farm-helper-android-source-v1.45.zip) | Java 原生工程（不含签名密钥） |
-| 电脑版源码 | [`yuanmeng-farm-helper-winui3-source-v2.5.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-source-v2.5.zip) | WinUI 3 工程 + Python 后端 / 回放引擎源码 |
+| 安卓手机 / 平板 | [`yuanmeng-farm-helper-android-v1.46.apk`](../../releases/latest/download/yuanmeng-farm-helper-android-v1.46.apk) | 单 APK；v1.46 新增「读倒计时自动排下一轮」（不用填固定时长，读游戏倒计时排到归零时刻，装备/农场加成缩短也准），保留收动物自动排下一轮、离开游戏自动暂停、低亮度挂机、小米澎湃 OS 超级岛上岛、平板适配 |
+| Windows 10 / 11（64 位，1809+） | [`yuanmeng-farm-helper-winui3-v2.6.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-v2.6.zip) | WinUI 3 界面，解压双击 exe 即用（内置 Python 3.12）；v2.6 新增读倒计时自动排下一轮（「排期」页截屏校准 + 自动读倒计时排期） |
+| Windows 7 / 32 位老电脑 | [`yuanmeng-farm-helper-win7-v1.4.zip`](../../releases/latest/download/yuanmeng-farm-helper-win7-v1.4.zip) | 经典界面，内置 Python 3.8（32 + 64 位），双击「元梦农场助手.bat」；v1.4 同步读倒计时自动排下一轮 |
+| 安卓源码 | [`yuanmeng-farm-helper-android-source-v1.46.zip`](../../releases/latest/download/yuanmeng-farm-helper-android-source-v1.46.zip) | Java 原生工程（不含签名密钥） |
+| 电脑版源码 | [`yuanmeng-farm-helper-winui3-source-v2.6.zip`](../../releases/latest/download/yuanmeng-farm-helper-winui3-source-v2.6.zip) | WinUI 3 工程 + Python 后端 / 回放引擎 / 倒计时 OCR 源码 |
 
 ## 📖 详细说明
 
@@ -36,19 +36,20 @@
 - **智能定时**：定点 = 每天到点只跑一次；间隔 = 每 N 分钟循环，互不干扰；定点时间用紧凑滚轮选择。
 - **收花自动排下一轮**：收花成功后按「种下时刻 + 作物时长 − 浇水提前量」自动把下一次收花排到成熟时刻（8 / 16 / 32 小时作物实测数据），浇水后自动再提前。
 - **收动物自动排下一轮（v1.45 / v2.5 / v1.3，默认关闭）**：在「排期」页打开开关并选动物时长后，自动运行【星宝农场-收动物】成功即把下一轮排到「收完时刻 + 实测间隔」：8 小时动物 → 5 小时 25 分、16 小时 → 10 小时 50 分、32 小时 → 21 小时 40 分；「测一遍」不改排期；切换档位按上次收完锚点立刻重算；关掉开关恢复任务行自己的定点 / 间隔。
+- **读倒计时自动排下一轮（v1.46 / v2.6 / v1.4，默认关闭）**：不用手填固定时长——把任务录制最后停在游戏里显示倒计时的界面，在「排期」页选好任务和格式后点「截屏校准」，在截屏上拖框圈住倒计时并「识别预览」确认两帧读数正常；之后每次自动运行成功，脚本自己连截两帧读倒计时，把下一轮排到归零后的准确时刻（带秒格式多留 2.5 秒、只到分钟格式多留 1 分钟）。钓鱼 / 收动物 / 收花 / 收加工物 / 收贵宾 / 小岛顾客 1·6·12·24 小时都通用，受装备、农场加成缩短也照样准；读失败自动回退任务行定点 / 间隔，不影响这次运行；「测一遍」不改排期。优先级：读倒计时锚点 > 收动物锚点 > 水成熟锚点 > 任务行定点 / 间隔。
 - **一整套任务**：收花、浇水、动物、鱼、加工物、贵宾、小岛顾客预约（1/6/12/24 小时）、奇迹农场缤纷果坊整点窗口、星宝农场 ⇄ 星宝小岛 ⇄ 奇迹农场自动来回切换。
 - **断网 / 掉线恢复**：网络波动后自动检测，画面停在掉线 / 登录界面时自动重新登录回农场。
 - **离开游戏自动暂停（安卓 v1.44，默认开启）**：自动运行或测一遍时，当前前台不是《元梦之星》（切到微信/桌面、下拉通知栏、来电/通话、锁屏等）就立即停在当前步骤、不再盲点，暂停期间延时冻结；切回游戏后从停下的那一步继续。开着低亮度挂机时，离开游戏期间临时恢复亮度，回游戏后再压暗。只识别当前活动窗口，顶部横幅通知建议配合系统「勿扰模式」使用。
 - **低亮度挂机（安卓 v1.43）**：自动运行时切到游戏后由 App 自己保持屏幕常亮并把背光压到最低（全透明、不拦触摸），脚本点击/拖动、挡路自检和断线重登检测都照常工作；回到本 App / 暂停 / 急停立即恢复亮度，不改系统亮度设置；不要同时开小米系统「游戏息屏挂机」。
 - **关于与在线更新（三端统一）**：关于页展示作者 Jerry、元梦之星 ID 独钓万古、GitHub 项目地址 `github.com/JERRYYZQ/yuanmeng-farm-helper`（可点击，v1.42 / v2.4 / v1.2 起由个人主页改为项目地址）和声明；「检查更新」会查 GitHub 最新 Release，发现新版本弹窗并用浏览器打开新版下载链接（安卓自动检查 + 手动按钮；Windows 端在「更多设置 / 关于与更新」）。
 - **安卓版细节**：单 APK；无障碍服务，不依赖电脑与 Shizuku；液态玻璃底栏 / 顶栏 / 侧栏真实折射；深色 / 浅色跟随系统；平板自适应布局（侧栏、悬浮底栏开关）；小米澎湃 OS 实况通知上岛。
-- **电脑版细节**：WinUI 3 深色界面（运行页 / 任务页 / 自动排期页 / 更多设置页）；回放时锁键鼠、画面自检防撞歪、失败重试；v2.2 起内置便携 Python，换电脑解压即用；v2.5 起自动排期页含收动物自动排下一轮；设置页带作者 / 声明 / 在线更新。
+- **电脑版细节**：WinUI 3 深色界面（运行页 / 任务页 / 自动排期页 / 更多设置页）；回放时锁键鼠、画面自检防撞歪、失败重试；v2.2 起内置便携 Python，换电脑解压即用；v2.5 起自动排期页含收动物自动排下一轮；v2.6 起自动排期页含读倒计时自动排下一轮（截屏校准 + 纯 Pillow OCR，不依赖 tesseract）；设置页带作者 / 声明 / 在线更新。
 
 ## 📱 安卓版怎么用
 
 1. 安装 APK，按引导开启「无障碍服务」「悬浮窗 / 显示在其他应用上层」等权限。
 2. 在任务页点「录制」，按提示在游戏里正常操作，完成后点悬浮条停止。
-3. 设置「间隔」或「定点」，点「开始执行」；切到后台也会按计划自动跑；「排期」页可开「收动物自动排下一轮」（选 8 / 16 / 32 小时动物，默认关闭）。
+3. 设置「间隔」或「定点」，点「开始执行」；切到后台也会按计划自动跑；「排期」页可开「收动物自动排下一轮」（选 8 / 16 / 32 小时动物，默认关闭）或「读倒计时自动排下一轮」（选任务与格式 → 截屏校准拖框圈住倒计时 → 识别预览 → 保存并启用，默认关闭）。
 4. 小米手机 / 平板可在「更多设置」里打开超级岛上岛显示；需要省电防误触时，在「更多设置 → 低亮度挂机」打开开关（可先点「试一下低亮度」5 秒验证），之后自动运行并切到游戏时屏幕会保持常亮并压到最低亮度；「更多设置 → 离开游戏自动暂停（运行保护）」默认开启，切出游戏/通知栏/来电时自动暂停、切回游戏继续；「更多设置」最底部是「关于与更新」。
 
 ## 💻 电脑版怎么用
@@ -69,8 +70,8 @@
 
 ## 🗂 源码说明
 
-- 安卓源码（`yuanmeng-farm-helper-android-source-v1.45.zip`）：`src/` 下 28 个 Java 类（`Animal.java`：收动物自动排下一轮；`ForegroundGuard.java`：前台窗口识别 / 离开游戏保护；`Update.java`：作者信息 + 在线检查更新 + GitHub 项目地址；`DimHang.java`：低亮度挂机；另有 `Recorder`、`Engine`、`FarmAccessibilityService`、`LiquidGlassBar`、`GlassNavRail`、`SuperIsland`、`TimeWheelDialog` 等）、`res/`、`AndroidManifest.xml`、`build.ps1`（aapt2 → javac → d8 → apksigner 命令行构建）。
-- 电脑版源码（`yuanmeng-farm-helper-winui3-source-v2.5.zip`）：`YmFarmUI/`（WinUI 3，.NET 10 + Windows App SDK 2.7.2，设置页含关于 + 在线更新 + 项目地址链接，自动排期页含收动物自动排下一轮）、`farm_service.py`（WinUI 后端 IPC）、`farm_client.py`（tkinter 客户端 + 调度 + Win7 关于与更新）、`ym_farm_bot.py`（回放引擎）、测试脚本。
+- 安卓源码（`yuanmeng-farm-helper-android-source-v1.46.zip`）：`src/` 下 32 个 Java 类（`Animal.java`：收动物自动排下一轮；`Countdown.java / CountdownOcr.java / CountdownDialog.java`：读倒计时自动排期、纯 Java 倒计时 OCR 与悬浮校准弹窗；`ForegroundGuard.java`：前台窗口识别 / 离开游戏保护；`Update.java`：作者信息 + 在线检查更新 + GitHub 项目地址；`DimHang.java`：低亮度挂机；另有 `Recorder`、`Engine`、`FarmAccessibilityService`、`LiquidGlassBar`、`GlassNavRail`、`SuperIsland`、`TimeWheelDialog` 等）、`res/`、`AndroidManifest.xml`、`build.ps1`（aapt2 → javac → d8 → apksigner 命令行构建）。
+- 电脑版源码（`yuanmeng-farm-helper-winui3-source-v2.6.zip`）：`YmFarmUI/`（WinUI 3，.NET 10 + Windows App SDK 2.7.2，设置页含关于 + 在线更新 + 项目地址链接，自动排期页含收动物自动排下一轮与读倒计时自动排下一轮）、`farm_service.py`（WinUI 后端 IPC，协议 2.6）、`farm_client.py`（tkinter 客户端 + 调度 + Win7 关于与更新 + 读倒计时排期）、`countdown_ocr.py`（纯 Pillow 倒计时 OCR）、`ym_farm_bot.py`（回放引擎）、测试脚本。
 
 ## ⚠️ 说明
 
@@ -80,6 +81,7 @@
 
 ## 📝 版本
 
+- **安卓版 v1.46 / WinUI 3 v2.6 / Win7 经典版 v1.4**（2026-12-31）：三端同步新增「读倒计时自动排下一轮」（默认关闭）：不用手填固定时长，把任务录制停在显示倒计时的界面，在「排期」页选任务/格式 →「截屏校准」拖框圈住倒计时 →「识别预览」确认两帧读数正常 → 保存并启用；之后每次自动运行成功连截两帧读倒计时，把下一轮排到归零后的准确时刻（带秒格式 `第2帧时刻 + 读数 + 2.5 秒`；只到分钟格式额外多留 1 分钟），钓鱼/加工/贵宾/顾客受装备或农场加成缩短也准；两帧校验 + 最多 2 次尝试，失败自动回退任务行定点/间隔，「测一遍」不改排期。安卓新增 `CountdownOcr.java / Countdown.java / CountdownDialog.java`（悬浮校准弹窗，需悬浮窗权限；首次校准不预置框，手拖圈住数字）；电脑版新增 `countdown_ocr.py`，WinUI 3 自动排期页新增「读倒计时自动排下一轮」卡片。
 - **安卓版 v1.45 / WinUI 3 v2.5 / Win7 经典版 v1.3**（2026-12-31）：新增「收动物自动排下一轮」（默认关闭）：自动运行【星宝农场-收动物】成功后，下一轮排到「收完时刻 + 实测间隔」——8 小时动物隔 5 小时 25 分、16 小时动物隔 10 小时 50 分、32 小时动物隔 21 小时 40 分；还没自动收过时首次仍按任务行定点 / 间隔，接管后该行定点 / 间隔不生效；「测一遍」不改排期；切换档位按上次收完时刻立刻重算；关闭开关清空排期并恢复任务行原定时。安卓底部第三页改名「排期」（页面标题「自动排期」），三端界面均显示实时状态与下一次时间。
 - **安卓版 v1.44**（2026-12-31）：新增「离开游戏自动暂停（运行保护）」（默认开启）：自动运行/测一遍时切到其他 App、下拉通知栏、来电/通话或锁屏会自动停在当前步骤并冻结延时，不再盲点；切回游戏后从当前步骤继续（切回后等 600ms 稳定再发手势）；与低亮度挂机联动，离开游戏期间临时恢复亮度，回游戏再压暗。更多设置可开关。
 - **安卓版 v1.43**（2026-12-31）：新增「低亮度挂机（省电 · 防误触）」：自动运行并切到游戏后保持屏幕常亮 + 背光压到最低，全透明悬浮窗不盖画面、不拦触摸，点击/拖动、挡路自检、断线重登检测照常工作；回到本 App / 暂停 / 急停立即恢复亮度（仅窗口级亮度覆盖，不改系统亮度设置）。
