@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.48 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.49 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1290,3 +1290,24 @@ v1.26 补：
 **验证（Android 17 API 37 模拟器，包名 com.jerry.ymfarm）**：
 - 临时放入真机 3008×1880 截图 `ym_test_bug2.jpg`（验证后已从 `res` 删除并重编最终 APK），三组 ROI `(140,965,1080,1170)` / `(250,980,950,1200)` / `(300,1018,872,1158)` 均读到 `22:41 = 81660 秒`，`groups=[22, 41]`。
 - 最终自测 `CDTEST done pass=14 fail=0`：原有 10 条合成 OCR、`loose-card`（0:20:57 / 1257s / auto=true）、`bug2-2241-0/1/2`（45~84ms）全 PASS；验证后再次删除临时资源重编并核验 `versionCode='49' versionName='1.48'`。
+
+---
+
+## 61. v1.49：修复整张大框选被整块 OCR 误读成 0:08
+
+**问题**：真机截屏校准 `时:分` 场景框了整张鱼饵卡片（绿色 ROI 约 1041×823 全分辨率），卡片底部橙字是 `23:47成熟`，结果却显示两帧 `0:08（= 8分）`，预览缩略图是整块 ROI、没有自动定位到倒计时小行。
+
+**根因**：
+- `CountdownOcr.recognize` 在 `whole.ok` 为真时直接 `return whole`，跳过 `lineCandidates`；大 ROI 混入白卡、水池、商店背景后，整块 `otsu_hi` 掩膜拼出假 `0:08`（`avg=0.687`，`score=0.837`），而框内真实 `23:47` 行候选 `score≈1.14` 根本没用上。
+- `cropAndMasks` 对整图 ROI 调 `Bitmap.createBitmap(img,0,0,W,H)` 时会直接拿回 `img` 本身，随后无条件 `crop.recycle()` 把调用方截图回收，导致后续候选 `Canvas: trying to use a recycled bitmap`。
+
+**实现**：
+- `recognize` 去掉整块成功早退：`whole.ok` 时把 `whole` 作为 `bestOk` 初始候选（`autoLocated=false`，`subRoi=roi`），继续跑 `lineCandidates` 和原框 / 内缩 5% / 左右放宽 25%、上下放宽 15% 三级补救，所有成功读数按 `score` 比较取最高；`23:47` 候选胜出后 `autoLocated=true`，预览框缩到倒计时那一行。
+- 只有真正刷新 `bestOk` 且 `score >= 0.95` 的框才加入 `okBoxes` 用于跳过后面重叠碎片候选；低分误读不能占住整张卡片范围。`break` 仍保留在一个候选原框读成功后，不再试它的内缩/放宽框。
+- `cropAndMasks` 结尾改为 `if (crop != img) crop.recycle();`，整图 ROI 不再误回收截图。
+- 版本：`AndroidManifest.xml` versionCode 50 / versionName 1.49，`Update.java` VERSION_NAME 1.49 / VERSION_LABEL v1.49。
+
+**验证（Android 17 API 37 模拟器，包名 com.jerry.ymfarm）**：
+- 用新真机截图里绿色 ROI 内部裁剪（373×294）按全分辨率等比放大到 1040×820 复现：修复前整块读出 `0:08 = 480 秒`（`auto=false`），修复后 `PASS [bug3-2347] ok=true sec=85620 text=23:47 auto=true score=1.1355 groups=[23, 47]`（467ms）。
+- `CDTEST done pass=12 fail=0`：原有 10 条合成 OCR、`loose-card`（0:20:57 / 1257 秒 / auto=true）、`bug3-2347` 全 PASS；原 `bug2-2241` 由 Python 侧三组 ROI 回归（81660 秒），最终 APK 已删除临时测试图并重编，核验 `versionCode='50' versionName='1.49'`，大小 313.4 KB。
+- 电脑端 `countdown_ocr.py` 同步逻辑：新截图 ROI 在原生 373×294、746×588、1040×820、1305×1029 四个尺寸均读 `23:47 = 85620 秒`；原 `22:41` 三 ROI 均读 `81660 秒`；`ym_syn_test.py` 5 组合成图、`ym_py_test_new.py` 真机缩略图 / 放大图 / hint 流程、Win7 内置 Python 3.8 均通过。
