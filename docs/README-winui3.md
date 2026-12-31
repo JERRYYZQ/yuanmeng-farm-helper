@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.2 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.3 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.2.zip`（zip 里就是 `publish_v32` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.3.zip`（zip 里就是 `publish_v33` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -51,7 +51,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
   - 运行时：每次**自动运行成功**后等约 0.7 秒连截两帧分别 OCR；带秒的格式要求两帧差值符合真实时间（±3 秒内），然后把下一轮排到 `第 2 帧时刻 + 读数 + 80 秒` 的绝对时刻（含鱼塘成熟后约 1 分钟倒计时 + 20 秒缓冲）；只到分钟的格式额外多留 140 秒（`第 2 帧时刻 + 读数 + 140 秒`，60 秒取整误差 + 80 秒延迟余量），保证成熟后再跑。装备 / 农场加成把时长缩短了照样准，因为读的是游戏里实际倒计时。
   - 失败兜底：读不出来或两帧对不上（最多试 2 次）只记日志并**回退任务行原来的定点 / 间隔**，不影响这次自动运行；「测一遍」不改排期；关掉开关恢复任务行定时。
   - 优先级：读倒计时锚点 > 收动物锚点 > 水成熟锚点 > 任务行定点 / 间隔。
-  - 底层：Python 侧 `farm_client.py`（Win7 经典版 v2.0 同款）+ `countdown_ocr.py`（纯 Pillow OCR：多掩膜二值化 + 24×32 字形模板匹配，支持中文单位「天/时/分/秒」和 `:` 分隔，不依赖 tesseract）；`farm_service.py` hello 升到 3.2，新增 `set_countdown / set_countdown_sel / countdown_calibrate` 命令与 `countdown` 状态。
+  - 底层：Python 侧 `farm_client.py`（Win7 经典版 v2.1 同款）+ `countdown_ocr.py`（纯 Pillow OCR：多掩膜二值化 + 24×32 字形模板匹配，支持中文单位「天/时/分/秒」和 `:` 分隔，不依赖 tesseract）；`farm_service.py` hello 升到 3.3，新增 `set_countdown / set_countdown_sel / countdown_calibrate` 命令与 `countdown` 状态。
   - **v2.7 修复（宽松框选自动定位 + 时长语义）**：真实游戏白底卡片橙字「20:57成熟」框住整张卡片时会报「没切出数字」；现在大框识别失败后会在框内用局部对比度 + 26/60 双阈值找文字行候选，自动缩小到倒计时小行再识别（第 2 帧带上第 1 帧定位结果提速），`Duration_text` 预览会同时显示「读出的数字 = 实际时长」，并提示「时:分」会把 20:57 当成 20小时57分；默认用「时:分:秒」最稳。
 - **不勾循环（默认模式）= 和手机版 v1.40 一样「收花后自动按下一轮成熟时刻排」**：每次自动收花成功（种下+第 1 次水）→ 收花定点自动改成 `种下 + 作物时长 − 1 次提前量`（16h：10:00 收完 → 00:14，自动勾定点）、下次收花直接排在那个绝对成熟时刻（跨天/32h 也准）；录了浇水 → 水干自动浇第 2 次，浇完成熟时刻再提前 1h46m（16h → 22:28 收），一轮最多提前到上限。浇水没录/没启用 → 只按 14h14m 收。手动改收花定点会清掉本轮进度；「清零进度」忘掉本轮进度、定点保持当前显示。
 - 手动种的：本轮种下时间 + 已浇次数 → 「按这个时间计时」/「撤销」。
@@ -89,9 +89,9 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 在线更新怎么实现的（v2.3，v3.2 更新版本号）
 
-- 不依赖 `api.github.com`（匿名访问会被限流）：先 GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 Location 里取最新 tag；再抓 `releases/expanded_assets/<tag>` 页面，从附件链接里按 `yuanmeng-farm-helper-winui3-v<版本>.zip` 找最高版本，与当前 `3.2` 按数字段比较。
+- 不依赖 `api.github.com`（匿名访问会被限流）：先 GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 Location 里取最新 tag；再抓 `releases/expanded_assets/<tag>` 页面，从附件链接里按 `yuanmeng-farm-helper-winui3-v<版本>.zip` 找最高版本，与当前 `3.3` 按数字段比较。
 - GitHub 项目地址：`https://github.com/JERRYYZQ/yuanmeng-farm-helper`（v2.4 起关于页链接也指向项目地址，不再是个人主页）。
-- 走系统代理（Windows 的 Internet 选项 / 环境变量代理），本机 Clash 代理 `127.0.0.1:7890` 下实测自动检查返回「已是最新版本 v3.2」。
+- 走系统代理（Windows 的 Internet 选项 / 环境变量代理），本机 Clash 代理 `127.0.0.1:7890` 下实测自动检查返回「已是最新版本 v3.3」。
 - 发布新版只需在 GitHub 新 Release 上传 `yuanmeng-farm-helper-winui3-v<版本>.zip` 附件，三端（安卓 / WinUI 3 / Win7）都会自动发现。
 
 ## v2.8：修复真机「22:41成熟」被读成 17:00 / 0:41（与安卓 v1.48 / Win7 v1.6 同步）
@@ -119,6 +119,13 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 - 语义：定点 = 每天该时刻只跑一次；选的时间今天还没到 → 今天执行；已经过了（哪怕只过 1 秒）→ 顺延到明天同一时刻，这是每天一次的既定语义。
 - 验证：WinUI v3.0 自包含发布包实机启动正常（侧栏 v3.0，连接真实引擎 3.12.10）；后端协议实测 `set_at 00:00` → 配置 `00:00`、`set_at 00:20` → `00:20`、旧值 `24:00` → `00:00`；任务页规则行显示 `每天定点：08:00 跑一次（间隔不生效）`。
 
+## v3.3：截图 OCR 加字形孔洞拓扑罚分，修复 `03:11` 误读成 `8:11`（与安卓 v1.53 / Win7 v2.1 同步）
+
+- 问题：真机成熟时刻 `03:11 成熟` 被读成 `8:11`，下一轮排到 `今天 08:13`。游戏圆体 `3`（0 孔）与系统模板 `8`（2 孔）的像素 Jaccard 只差 0.02~0.04，字体模板一变就翻转；另外 Python 侧数字门槛 0.74 偏严，圆体 `1` 的相似度只有 0.70~0.73 会被当噪声丢掉（如 `22:41`→`22:04`、`10:49:30`→`0:49:30`）。
+- 修复：`countdown_ocr.py` 新增 `HOLE_PENALTY=0.20`、`HOLE_MIN_AREA=6`，在 24×32 字形掩膜上先把与画布边界连通的背景泛洪掉，再统计面积 ≥6 的封闭背景块作为孔洞数；数字/单位模板打分改为 `Jaccard(obs,tpl) − 0.20 × |holes(obs)−holes(tpl)|`，模板与观测字形复用同一函数。数字阈值 0.74→0.62（与安卓一致），每个数字的完整读数权重 0.03→0.05。
+- 验证：跨字体基准（模板只保留安卓 8 套系统字体，测未参与建模板的字体，40px + JPEG80）圆体 `方正兰亭圆简体_中粗` 12/17→17/17；`seguisb / calibrib / gadugib / ebrimabd / ariblk / 方正兰亭圆准` 全部 17/17；全模板 Windows 下 `Deng.ttf / bahnschrift.ttf / Dengl.ttf` 16~17/17；`03:11` 真机截图 `groups=[03,11]`、`22:41` 三组 ROI 回归通过。
+- 版本：`farm_client.APP_VERSION = 2.1`、`farm_service.py` hello 协议 `3.3`、WinUI 版本 `v3.3`。
+
 ## v3.2：新增成熟时刻（钟点）格式，自动按 `0点56分` 排下一轮（与安卓 v1.52 / Win7 v2.0 同步）
 
 - 问题：游戏鱼塘/任务界面显示的是**成熟钟点**（例如 `0:56` 表示 0 点 56 分）而不是剩余时长；旧版只有倒计时格式，把 `0:56` 当成 56 分钟，排期完全不对。
@@ -138,4 +145,4 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 版本
 
-v3.2 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 读游戏倒计时自动排下一轮（v2.9 修复整张大框选误读 0:08，整块与行候选统一评分）。
+v3.3 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 读游戏倒计时自动排下一轮（v2.9 修复整张大框选误读 0:08，整块与行候选统一评分）。

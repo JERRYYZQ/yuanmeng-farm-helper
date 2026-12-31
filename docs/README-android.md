@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.52 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.53 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1372,3 +1372,20 @@ v1.26 补：
 - `build.ps1` 全流程通过，APK 317.4 KB，`aapt2 dump badging` 核验 `versionCode=53 / versionName=1.52`。
 - Android 17 API 37 模拟器 `adb install -r` + `am start` 启动成功（PID 正常、无 FATAL EXCEPTION）。
 - Java 单测：`0:56` → 3360 秒；`24:01` 拒绝；缺分钟拒绝；00:08→当天 00:58:20；00:57:21→当天 00:58:20；两帧相同 true / 不同 false。
+
+---
+
+## 65. v1.53：截图 OCR 加字形孔洞拓扑罚分，修复 `03:11` 误读成 `8:11`
+
+**问题**：用户真机截图鱼饵卡片显示 `03:11 成熟`，排期页却显示「上次读到 8:11 · 下一轮 今天 08:13」。复现发现游戏圆体 `3` 与安卓模板 `8` 的像素相似度只差 0.02~0.04（`3` 最佳 0.801、次佳 `8` 0.761），设备系统字体模板稍有差异就翻转分类；同时 Python 侧 `MIN_DIGIT_SIM=0.74` 偏严，圆体窄 `1` 相似度 0.70~0.73 会被丢掉。
+
+**实现**：
+- `CountdownOcr.java`：`Glyph` 新增 `holes` 字段与 `glyphHoles(Glyph)`（24×32 掩膜边界泛洪 + 封闭背景块面积 ≥ `HOLE_MIN_AREA=6` 计数，与 Python `_glyph_holes` 完全一致）；`classifyGlyph` 对数字和中文单位打分改为 `sim − HOLE_PENALTY × |obsHoles − tplHoles|`（`HOLE_PENALTY=0.20`）。拓扑：`3/5` 0 孔、`0/4/6/9` 1 孔、`8` 2 孔，`3` 与 `8` 直接拉开 0.40 分。
+- `countdown_ocr.py`：同步孔洞罚分；`MIN_DIGIT_SIM` 0.74→0.62（与安卓统一），每个数字的完整读数权重 0.03→0.05（与安卓统一）。
+- 版本：`AndroidManifest.xml` versionCode 54 / versionName 1.53，`Update.java` VERSION_NAME 1.53 / VERSION_LABEL v1.53，`build.ps1` 同步。
+- 电脑端同步：WinUI 3 v3.3（后端协议 3.3）、Win7 经典版 v2.1，`farm_client.APP_VERSION = 2.1`。
+
+**验证**：
+- `build.ps1` 全流程通过；Android 17 API 37 模拟器安装 `adb install -r` 成功；`aapt2 dump badging` 核验 `versionCode=54 / versionName=1.53`。
+- 用户 3008×1880 真机截图 `03:11 成熟` 三组 ROI 全部 PASS：`sec=11460`、`text=3:11`、`groups=[03, 11]`、`sim≈0.903`；`CDTEST done pass=14 fail=0`。
+- 电脑版跨字体基准（模板限定安卓 8 套系统字体，测未参与建模板的字体）：圆体 `方正兰亭圆简体_中粗` 12/17→17/17（28px/40px 全过），`seguisb / calibrib / gadugib / ebrimabd / ariblk / 方正兰亭圆准` 17/17；全模板下 `Deng.ttf / bahnschrift.ttf` 17/17。
