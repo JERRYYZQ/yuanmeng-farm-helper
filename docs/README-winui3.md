@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v2.2 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v2.3 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v2.2.zip`（zip 里就是 `publish` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v2.3.zip`（zip 里就是 `publish_v23` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -49,7 +49,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 - 手动种的：本轮种下时间 + 已浇次数 → 「按这个时间计时」/「撤销」。
 - 状态胶囊（已提前 / 上限 / 等收花后计时）为引擎原文；收花行状态会跟着显示「下次 … 后（定点 HH:MM）」= 本轮成熟时刻。
 
-**更多设置页**：外观（跟随系统/浅色/深色）、关于、配置文件路径、引擎连接信息。
+**更多设置页**：外观（跟随系统/浅色/深色）、关于（作者：Jerry · 元梦之星 ID：独钓万古 · GitHub 主页可点击打开 · 声明「仅供学习交流与个人使用，请勿用于商业用途或违反游戏规则的行为。」）、**检查更新**（进入设置页自动静默检查一次 + 「检查更新」按钮；发现新版本弹窗提示并「去下载」用浏览器打开 GitHub Release 的新版压缩包；失败时可「打开发布页」手动查看）、配置文件路径、引擎连接信息。
 
 ## 顺带修的一个小问题
 
@@ -79,6 +79,13 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 调试参数：`--page=run|tasks|water|settings`、`--theme=light|dark`、`--no-elevate`（不提权，调试用）。
 
+## 在线更新怎么实现的（v2.3）
+
+- 不依赖 `api.github.com`（匿名访问会被限流）：先 GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 Location 里取最新 tag；再抓 `releases/expanded_assets/<tag>` 页面，从附件链接里按 `yuanmeng-farm-helper-winui3-v<版本>.zip` 找最高版本，与当前 `2.3` 按数字段比较。
+- GitHub 主页：`https://github.com/JERRYYZQ`；仓库：`https://github.com/JERRYYZQ/yuanmeng-farm-helper`。
+- 走系统代理（Windows 的 Internet 选项 / 环境变量代理），本机 Clash 代理 `127.0.0.1:7890` 下实测自动检查返回「已是最新版本 v2.3」。
+- 发布新版只需在 GitHub 新 Release 上传 `yuanmeng-farm-helper-winui3-v<版本>.zip` 附件，三端（安卓 / WinUI 3 / Win7）都会自动发现。
+
 ## 版本
 
-v2.2 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）。
+v2.3 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新。

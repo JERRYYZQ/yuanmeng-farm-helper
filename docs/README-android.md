@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.1 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.41 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1108,3 +1108,26 @@ v1.26 补：
 - `Engine.playTaskInner()`：`afterRun()` 先算（清 `waterKeepDue`），再跑 Water 钩子 —— 钩子设的绝对时间不会被 `afterRun` 的「定点 → 明天同一时刻」覆盖（32h 作物/跨天更准）。
 - 「星宝农场-浇水」未录制/没开时：不再乱排浇水（置 INF），日志改成「不会自动浇第 2 次水，就按这 1 次水的成熟时间 XX:XX 收花」——所以像 Jerry 截图这样浇水未录制也能按成熟时间自动收（10:00 → 00:14 → 14:28 → 04:42 … 每轮 +14h14m）。
 - 版本：versionCode 41 / versionName 1.40。模拟器装 v1.40 启动正常（versionName=1.40）。
+
+---
+
+## 53. v1.41：关于作者/GitHub/声明 + 在线检查更新
+
+**新增「关于与更新」卡片**（「更多设置」页最底部）：
+- 标题 `关于与更新`；`元梦农场助手 · 安卓版 v1.41`
+- `作者：Jerry　·　元梦之星ID：独钓万古`
+- `GitHub 主页：github.com/JERRYYZQ`（可点，用浏览器打开 `https://github.com/JERRYYZQ`）
+- `声明：仅供学习交流与个人使用，请勿用于商业用途或违反游戏规则的行为。`
+- 状态文字 + **检查更新** 按钮：
+  - 进入「更多」页时 `onResume()` 自动静默检查一次，24 小时内不重复自动查（SharedPreferences `update/last_auto`），只有发现新版本才弹窗；
+  - 手动点「检查更新」：正在检查时按钮文字变「正在检查…」；失败 → 状态显示 `检查更新失败：<原因>`，并弹窗可「打开发布页」；已是最新 → `已是最新版本 v1.41` + toast；有新版本 → 状态 `发现新版本 vX（当前 v1.41）` + 弹窗「发现新版本 vX」，说明同一签名覆盖安装、录制和设置都会保留，按钮「去下载」用浏览器打开新版 APK 链接。
+- 新增 `Update.java`：常量集中（版本/作者/ID/GitHub/仓库/声明）＋ `openUrl(context,url)` ＋ `check()` ＋ `compareVersion()`。检查走 GitHub 网页（不用 `api.github.com`，避免匿名限流）：
+  1. GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 的 `Location` 取 `/releases/tag/<tag>`；
+  2. GET `releases/expanded_assets/<tag>`，regex 找 `/JERRYYZQ/yuanmeng-farm-helper/releases/download/...`，按附件名 `yuanmeng-farm-helper-android-v<版本>.apk` 取最高版本；
+  3. 与当前 `1.41` 按数字段比较；连接/读取超时 8/10 秒，UA `YuanmengFarmHelper-Android/1.41`。
+- 版本：versionCode 42 / versionName 1.41（`AndroidManifest.xml`、`build.ps1` 同步改）。
+- **验证**：
+  - 编译成功（269.4 KB），`adb install -r` 到模拟器，UI 树确认「关于与更新」卡片全部文案出现。
+  - 模拟器当前没外网（`ping 8.8.8.8` 100% 丢包、网络状态 `PARTIAL_CONNECTIVITY`），所以模拟器里自动检查显示「检查更新失败：timeout」——是模拟器离线，不是代码问题；失败提示 + 手动打开发布页逻辑正常。
+  - 把 `Update.java` 拿到 PC JVM 上直接测试（走本机系统代理 127.0.0.1:7890）：`check()` 成功解析当前最新 Release `v1.40-pc2.2` → latest=1.40、下载链接 `.../releases/download/v1.40-pc2.2/yuanmeng-farm-helper-android-v1.40.apk`；`compareVersion("1.41","1.40")=1`、`("1.40","1.41")=-1`、`("1.41","1.41")=0`、`("2.10","2.9")=1` 均正确。
+  - 真机/带代理的手机网络可正常连 GitHub；若手机直连不了 GitHub，会提示失败并可点「打开发布页」用浏览器看。
