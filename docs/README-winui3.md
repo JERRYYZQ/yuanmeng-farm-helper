@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v2.5 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v2.6 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v2.5.zip`（zip 里就是 `publish_v25` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v2.6.zip`（zip 里就是 `publish_v26` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -46,6 +46,12 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 - 作物总时长 8 / 16 / 32 小时 → 引擎按实测规则算出「每次缩短 / 水分维持 / 一轮次数 / 多久可收」并显示。
 - 自动浇水循环开关、清零进度。
 - **收动物自动排下一轮**（v2.5，默认关闭）：打开并选 8 / 16 / 32 小时动物后，自动运行【星宝农场-收动物】成功即把下一轮排到「收完时刻 + 实测间隔」——8 小时 → 5 小时 25 分、16 小时 → 10 小时 50 分、32 小时 → 21 小时 40 分；「测一遍」不改排期；切换档位按上次收完锚点立刻重算；关掉开关清掉锚点、恢复任务行自己的定点 / 间隔。卡片里显示实时状态与下一次收动物时间，任务行规则文字同步提示「收动物自动排」。
+- **读倒计时自动排下一轮**（v2.6，默认关闭，钓鱼 / 收动物 / 收花 / 收加工物 / 收贵宾 / 小岛顾客 1·6·12·24 小时都适用）：不用手填固定时长，直接读游戏画面里的倒计时。
+  - 用法：把任务**最后一次录制停到游戏里显示倒计时的那一帧** → 自动排期页「读倒计时自动排下一轮」卡片选任务与格式（时:分:秒 / 分:秒 / 时:分 / 天 时:分:秒 / 天 时:分 / 天 时）→ 点「截屏校准」→ 4 秒后自动截两帧，在截屏上**按住倒计时文字拖一个框**圈住它 → 点「识别预览」确认两帧读数正常（系统会校验两帧的秒数差与真实间隔是否吻合，防止框错/格式选错）→「保存并启用」。
+  - 运行时：每次**自动运行成功**后等约 0.7 秒连截两帧分别 OCR；带秒的格式要求两帧差值符合真实时间（±3 秒内），然后把下一轮排到 `第 2 帧时刻 + 读数 + 2.5 秒` 的绝对时刻；只到分钟的格式额外多留 1 分钟（`第 2 帧时刻 + 读数×60 + 65 秒`），保证成熟后再跑。装备 / 农场加成把时长缩短了照样准，因为读的是游戏里实际倒计时。
+  - 失败兜底：读不出来或两帧对不上（最多试 2 次）只记日志并**回退任务行原来的定点 / 间隔**，不影响这次自动运行；「测一遍」不改排期；关掉开关恢复任务行定时。
+  - 优先级：读倒计时锚点 > 收动物锚点 > 水成熟锚点 > 任务行定点 / 间隔。
+  - 底层：Python 侧 `farm_client.py`（Win7 经典版 v1.4 同款）+ `countdown_ocr.py`（纯 Pillow OCR：多掩膜二值化 + 24×32 字形模板匹配，支持中文单位「天/时/分/秒」和 `:` 分隔，不依赖 tesseract）；`farm_service.py` hello 升到 2.6，新增 `set_countdown / set_countdown_sel / countdown_calibrate` 命令与 `countdown` 状态。
 - **不勾循环（默认模式）= 和手机版 v1.40 一样「收花后自动按下一轮成熟时刻排」**：每次自动收花成功（种下+第 1 次水）→ 收花定点自动改成 `种下 + 作物时长 − 1 次提前量`（16h：10:00 收完 → 00:14，自动勾定点）、下次收花直接排在那个绝对成熟时刻（跨天/32h 也准）；录了浇水 → 水干自动浇第 2 次，浇完成熟时刻再提前 1h46m（16h → 22:28 收），一轮最多提前到上限。浇水没录/没启用 → 只按 14h14m 收。手动改收花定点会清掉本轮进度；「清零进度」忘掉本轮进度、定点保持当前显示。
 - 手动种的：本轮种下时间 + 已浇次数 → 「按这个时间计时」/「撤销」。
 - 状态胶囊（已提前 / 上限 / 等收花后计时）为引擎原文；收花行状态会跟着显示「下次 … 后（定点 HH:MM）」= 本轮成熟时刻。
@@ -75,18 +81,18 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 ```powershell
 # 需要 .NET 10 SDK（本次装在 C:\Users\98023\dotnet）
 & C:\Users\98023\dotnet\dotnet.exe publish -c Release -r win-x64 --self-contained true -p:Platform=x64 -o ..\publish
-# 发布后把 farm_service.py / farm_client.py / ym_farm_bot.py 拷进 publish 目录
+# 发布后把 farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py 拷进 publish 目录
 ```
 
 调试参数：`--page=run|tasks|water|settings`、`--theme=light|dark`、`--no-elevate`（不提权，调试用）。
 
-## 在线更新怎么实现的（v2.3，v2.5 更新版本号）
+## 在线更新怎么实现的（v2.3，v2.6 更新版本号）
 
-- 不依赖 `api.github.com`（匿名访问会被限流）：先 GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 Location 里取最新 tag；再抓 `releases/expanded_assets/<tag>` 页面，从附件链接里按 `yuanmeng-farm-helper-winui3-v<版本>.zip` 找最高版本，与当前 `2.5` 按数字段比较。
+- 不依赖 `api.github.com`（匿名访问会被限流）：先 GET `https://github.com/JERRYYZQ/yuanmeng-farm-helper/releases/latest`，不跟随跳转，从 302 Location 里取最新 tag；再抓 `releases/expanded_assets/<tag>` 页面，从附件链接里按 `yuanmeng-farm-helper-winui3-v<版本>.zip` 找最高版本，与当前 `2.6` 按数字段比较。
 - GitHub 项目地址：`https://github.com/JERRYYZQ/yuanmeng-farm-helper`（v2.4 起关于页链接也指向项目地址，不再是个人主页）。
-- 走系统代理（Windows 的 Internet 选项 / 环境变量代理），本机 Clash 代理 `127.0.0.1:7890` 下实测自动检查返回「已是最新版本 v2.5」。
+- 走系统代理（Windows 的 Internet 选项 / 环境变量代理），本机 Clash 代理 `127.0.0.1:7890` 下实测自动检查返回「已是最新版本 v2.6」。
 - 发布新版只需在 GitHub 新 Release 上传 `yuanmeng-farm-helper-winui3-v<版本>.zip` 附件，三端（安卓 / WinUI 3 / Win7）都会自动发现。
 
 ## 版本
 
-v2.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）。
+v2.6 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 读游戏倒计时自动排下一轮。
