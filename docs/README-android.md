@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.55 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.56 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1372,6 +1372,27 @@ v1.26 补：
 - `build.ps1` 全流程通过，APK 317.4 KB，`aapt2 dump badging` 核验 `versionCode=53 / versionName=1.52`。
 - Android 17 API 37 模拟器 `adb install -r` + `am start` 启动成功（PID 正常、无 FATAL EXCEPTION）。
 - Java 单测：`0:56` → 3360 秒；`24:01` 拒绝；缺分钟拒绝；00:08→当天 00:58:20；00:57:21→当天 00:58:20；两帧相同 true / 不同 false。
+
+---
+
+## 68. v1.56：修复自动收鱼「反复重试、不进 OCR」—— 失败调度用了过期时间戳 + 步检阈值临界误判
+
+**痛点（来自真机诊断包 `元梦农场助手_诊断_20270101_124741.zip`）**：升级 v1.55 后沿用旧录制未重录，12:43:20 自动收鱼启动，走到第 13/17 步走位后自检相似度只有 `0.44 / 0.44 / 0.45 / 0.43 / 0.42 / 0.43`，全部 `< 0.45` 被判「半路被挡住了 · blocked」；每轮内部重试 2 次约 110 秒失败后，**同一秒**又从头开始收鱼，一直循环，`lastCompletedTask` 为空、没有任何新 OCR 记录，因此从未进入 `Countdown.afterAutoTask` 预约下一轮。
+
+**根因**：
+1. `Engine.playTaskInner` 在任务开始时记下 `long now = System.currentTimeMillis()`，失败分支却拿这个**任务开始时刻** `now` 去写下一次时间（`setNextDue(name, now + 60000)` 或 `now + wait`）。收鱼一轮要 60~110 秒，失败时「开始时刻 + 60 秒」早已过去，`tick()` 下一拍就立即重新派发同一任务；且 `blocked` 没并入 `mismatch / endmismatch` 的 `failStreak` 退避分支，一直走固定 60 秒且是过期的 `now`。
+2. 走位段尾自检与结束校验共用 `Vp.FULL_THRESHOLD = 0.45`。画面对比用 16×16 灰度整屏相关度：旧日志里真被好友挡住时只有 `0.26`，而本次同一位置的动态画面稳定在 `0.42~0.45`，被 0.45 临界误判成「被挡住」。任务永远不成功 → 不调用 `Countdown.afterAutoTask` → 不截图、不 OCR、不排下一轮。旧录制本身没坏，不需要重录。
+
+**实现**：
+- `Engine.playTaskInner`：失败分支改用 `long failAt = System.currentTimeMillis()`（失败当下）计算下次时间；`blocked` 并入 `mismatch / endmismatch` 分支计入 `failStreak`，第 1~2 次失败各等 60 秒，第 3 次起等 600 秒（整点窗口任务用 `hourlyClamp(name, failAt + 60000)`）；其它失败 `failAt + 60000`。失败日志明确打印「改到 HH:mm:ss 再试 / 下次重试 HH:mm:ss」，不再同秒重跑。
+- `Engine.runVerified`：只有 `order.size() > 1`（真有备用路线）时才在重试日志写「（换一条路线试试）」，单路线不再误导。
+- `Vp.java`：`FULL_THRESHOLD` 0.45 → **0.40**（结束校验），新增 `SEG_THRESHOLD = 0.38`（摇杆走位中途 `post_vp` 核对）；`Engine.replaySeg` 的 `blocked` 判定改用 `Vp.SEG_THRESHOLD`，临界画面先继续走后续点击，由结束校验兜底。0.38 / 0.40 都明显高于真挡路实测 0.26。
+- 版本：`AndroidManifest.xml` versionCode 57 / versionName 1.56，`Update.java` VERSION_NAME 1.56 / VERSION_LABEL v1.56，`build.ps1` 同步。
+
+**验证**：
+- `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
+- Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
+- 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
 
 ---
 
