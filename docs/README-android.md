@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.54 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.55 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1372,6 +1372,42 @@ v1.26 补：
 - `build.ps1` 全流程通过，APK 317.4 KB，`aapt2 dump badging` 核验 `versionCode=53 / versionName=1.52`。
 - Android 17 API 37 模拟器 `adb install -r` + `am start` 启动成功（PID 正常、无 FATAL EXCEPTION）。
 - Java 单测：`0:56` → 3360 秒；`24:01` 拒绝；缺分钟拒绝；00:08→当天 00:58:20；00:57:21→当天 00:58:20；两帧相同 true / 不同 false。
+
+---
+
+## 67. v1.55：自动排期防带偏 —— 位置先验 + 复用结束校验帧 + 诊断包 ZIP
+
+**痛点（来自 v1.54 真实日志）**：10:59 那次收鱼完成后，好友进来开火车把角色带走，`Countdown.afterAutoTask` 重新截屏时画面已不在鱼塘；宽松 OCR 在大 ROI 里把别处文字读成 `[34,7]`（`autoLocated=false`，失败候选区域 `[0.0898,0.5364,0.1340,0.5668]`，与成功时数字行 `~[0.012,0.417,0.110,0.439]` 明显不同），小时越界被拒后只能回退定点 11:12。同时旧诊断只有文字，看不到两帧截图和候选明细，难以区分「读错数字」与「读到的根本不是鱼塘时间」。
+
+**实现**：
+- `CountdownOcr.java`：
+  - `Result` 新增 `scanTrace`，每轮识别把候选摘要（位置、读数、是否命中先验、拒绝原因）写进诊断。
+  - 新增 `nearRoi / expandRoi / recognizeNear(img, roi, fmt, priorRoi)`：先按参考数字行框直接读，再试外扩 30%/50% 与 10%/18% 的小框，之后只在 `lineCandidates` 里筛选落在参考行附近（列偏差 ≤ `max(0.09, priorW*1.25)`，行偏差 ≤ `max(0.045, priorH*1.25)`）的候选；全部失败时返回「画面里没找到上次校准的倒计时位置（可能人物被带走/画面被挡或界面变了）」。
+- `Countdown.java`：
+  - 新增 `hintRoiOf / hintRoiFrom / pickHint`：校准或自动识读成功后保存数字行位置为 `hint_roi`；`pickHint` 只接受 `autoLocated` 或面积 ≤ `max(0.03, ROI 面积*0.65)` 的小行框，防止把整块大 ROI 存成先验。
+  - `afterAutoTask` 第 1 次尝试优先调用 `Engine.takeEndShot()` 复用任务结束校验通过的截图作为第 1 帧（`第1帧=结束校验截图`），按结束帧时间戳对齐到约 1.15 秒后截第 2 帧；有先验时两帧都走 `recognizeNear`，旧配置无先验时首次仍走宽松 `recognize`，成功一次后自动写入 `hint_roi`。
+  - 因画面离开鱼塘等原因失败时日志与提示明确写「画面里没找到上次校准的鱼塘时间位置（可能被好友带走、画面被挡或界面变了）……仍按原来的定点/间隔/收动物排期。若经常这样，去排期页重新点一次「截屏校准」」，本轮不改下一轮时间。
+  - `dayClockSec` 时间显示精确到秒（`今天 11:58:20`）；`saveCalibration` 带 `subRoi` 重载写/删 `hint_roi`。
+- `Engine.java`：
+  - 新增 `EndShot`（全屏 Bitmap + 截帧时间戳）与 `holdEndShot / takeEndShot / dropEndShot`：`checkEnd` 通过时不再立即 `recycle` 该帧，留给 `afterAutoTask` 做第 1 帧；`playTask`、`runVerified`、`testTask`、`switchTo`、`doRelogin` 等路径负责释放或清掉未消费的帧。
+  - 新增 `lastEndCheck` 与 `lastCompletedTask`：结束校验结论细分为进行中 / 未执行（无障碍未连接）/ 未完成（等待游戏前台/急停/超时）/ 通过（含相似度、第几帧、耗时、截帧时刻）/ 未通过 / 无有效截图，供诊断报告直接读取；`playTask` finally 执行 `resetSteps(); dropEndShot();`，诊断不再残留 17/17。
+- `Diag.java`：
+  - 新增带两帧 Bitmap 的 `recordOcr` 重载：每次识读保存 ROI 外扩 0.015、最长边 720px 的 JPEG 裁剪图（`files/diag_img/ocr_<ts>_<seq>_f1.jpg/_f2.jpg`，环形保留最近 24 张，即最近 12 次识读），并在事件中写 `img1 / img2` 文件名与 `endCheck=`。
+  - 导出改为 ZIP：`元梦农场助手_诊断_yyyyMMdd_HHmmss.zip`，内含 `诊断报告.txt` 与 `截图/*.jpg`；报告新增 `scan=` 候选摘要、`endCheck`、`lastCompletedTask`，前台字段标注「导出时前台…（导出时切回助手界面，属正常）」；60 秒内相同 `校准预览` 去重，避免预览+保存重复记录。
+- `MainActivity.java`：按钮/文案改为「导出诊断包」，说明写明包含最近 12 次识读的两帧截图、结束校验结论；仍保存到 `下载/元梦农场助手/` 并弹系统分享（ZIP，MIME `application/zip`）。
+- `CountdownDialog.java / CountdownDebug.java`：预览显示秒级下次时间；保存先验传 `Countdown.pickHint(r1,r2,roi)`；OCR 自测新增 `[near-prior]` 正反用例（先验指向数字行能读出 `1257`，先验指向无字区域必须失败并提示没找到上次校准位置）。
+- 版本：`AndroidManifest.xml` versionCode 56 / versionName 1.55，`Update.java` VERSION_NAME 1.55 / VERSION_LABEL v1.55，`build.ps1` 同步。
+
+**使用注意**：
+- 老版本配置没有 `hint_roi`：升级后第一次自动识读仍走宽松识别，成功后自动记住数字行位置；也可以升级后在排期页对收鱼任务重新点一次「截屏校准」并「识别预览」→ 保存，立即写入位置先验。
+- 位置先验只影响「自动读倒计时/成熟时刻」这一步：画面被好友带离鱼塘或被弹窗挡住时，会明确提示没找到上次位置并保留原排期，不会再把别处文字当成时间乱改排期。
+- 诊断包改为 zip 后体积更大（含裁剪截图，最多约 24 张 JPEG），仍可直接通过系统分享发微信/QQ/豆包。
+
+**验证**：
+- `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功；`dumpsys package com.jerry.ymfarm` 核验 `versionCode=56 / versionName=1.55`。
+- Android 17 模拟器 OCR 自测：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`；其中 `[near-prior] ok=true sec=1257 auto=true scanLen=99 badOk=false badErr=画面里没找到上次校准的倒计时位置（可能人物被带走/画面被挡或界面变了）`，真实 03:11 截图三条 ROI 均 `sec=11460 text=3:11 sim≈0.903`。
+- 模拟器诊断实测：`--es debug_cd preview` 读出两帧 `10:49:30 / 10:49:29`（`agree=true`），随后 `--es debug_diag export` 导出 `元梦农场助手_诊断_20270101_121705.zip`（13702 字节），zip 条目含 `诊断报告.txt`（9911 字节）与 4 张 `截图/ocr_*_f1.jpg / _f2.jpg`；报告含 `img1/img2`、`scan=`、`endCheck=尚未执行`，已读取裁剪图确认画面清晰显示 `10:49:30`。
+- 说明：结束帧复用、`hint_roi` 自动写入与「被带走」失败提示依赖真机无障碍点击与游戏内结束校验，模拟器未开启无障碍服务，未在模拟器实跑自动任务路径；相关逻辑已做代码审查与合成 OCR 回归。
 
 ---
 
