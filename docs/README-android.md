@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.57 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.58 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1393,6 +1393,28 @@ v1.26 补：
 - `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
 - Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
 - 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
+
+---
+
+## 70. v1.58：好友进入卡顿 / 网络波动掉线保护 —— 起手等一等、第 1 步被吞可安全重来、断网冻结延时并在重连后接着当前步
+
+**场景 A：好友进农场时画面卡顿一小会，正好卡在收鱼开始时间，第 1 步中断**
+- 起手前 `waitStartReady`：先 `waitForGame` + `waitNetworkReady`，再截图确认画面能正常拿到且单次截图耗时 ≤1.2 秒；如果截图持续失败/超时（画面冻住/好友动画卡着），每 250ms 重试、期间不点击，最多等 8 秒；仍没就绪记 `notready`，`playTaskInner` 不碰游戏、8 秒后再试（不是从头乱点）。
+- 第 1 步点击确认（仅当第 2 步明确期待另一个画面时启用，避免「点完本来就不切屏」误判）：点击第 1 步后观察画面变化最长 6 秒；如果画面一直没变，判定「点击被好友进入卡顿吞了」返回 `mismatch`，`runVerified` 先等 3 秒让画面缓过来，再从第 1 步重试（第 1 步尚未生效、还没有任何有效手势，重试不会重复撒饵）。如果观察期间画面变了或匹配到第 2 步指纹，说明点上了，继续走。
+- 第 1 步是走位（swipe）时：`post_vp` 本来就会校验走位后画面，失败进 `blocked`；v1.58 若 `res.k == 0`，同样先等 3 秒再重试第 1 步，不紧接着连点。
+- 点击与观察期间都会重新检查前台和网络；若用户切走/断网，按离开游戏/断网逻辑等待恢复。
+
+**场景 B：网络波动掉线卡顿一会，然后才重新连接上服务、画面恢复正常**
+- 网络线程轮询由 5 秒缩短为 1.5 秒；`waitNetworkReady` 在任务起手和每一步发送前检查 `netOnline()`：
+  - 网络断开/波动：`netUpdate(false)` 更新状态，日志「🌐 网络断开/波动 → 暂停发送操作…」；`sleepStop` 在 `netOk == false` 时冻结剩余录制延时，**不发任何手势**；最多等 60 秒，超时按 `offline`（还没发过手势时，30 秒后再试）或 `latefail`（已发过手势，不从头重放）处理。
+  - 网络恢复：`netUpdate(true)` 后 `waitNetworkReady` 等满 5 秒让游戏重新连上服务；日志「🌐 网络恢复 → 等 5 秒…」。若开着「断网自动重登」并且录了【恢复-断线重登】、画面指纹匹配掉线/登录页，则内联自动重登（`runVerified(RECOVER_TASK)`，保存/恢复 `runStepsSent`），重登成功后：
+    - 还没发出任何手势（任务起手）：清掉 `netReloginedInline`，从第 1 步正常开始；
+    - 已经发出过手势（撒过饵/走过位）：`latefail`，本轮不从头重放，避免重复撒饵/重复操作，有定点顺延到下一次定点（无定点 600 秒后再试）。
+  - 没录【恢复-断线重登】：只提示一次不自动点；等 5 秒后继续当前步骤，游戏自动重连则无缝继续。
+- 结束画面校验 `checkEnd` 前也调用 `waitNetworkReady`；网络中断时 `lastEndCheck = 网络未恢复(...)`，不再把断线画面/空截图当成「做完了」；`runVerified` 检测到 `endCheckInterrupted()` 记 `latefail` 不重播。
+- `runStepsSent` 在 swipe 发送成功、click 回执 1/2 时递增，用来区分「还没动手（可安全从头/当前步继续）」和「已经动手（掉线重登后只续不重播）」。
+
+**验证**：`build.ps1` 全流程通过，APK 337.4 KB（versionCode 59 / versionName 1.58）；Android 17 模拟器 `adb install -r` 成功、`dumpsys package` 核验 versionCode=59 / versionName=1.58；OCR 回归 `--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`，无崩溃日志。
 
 ---
 
