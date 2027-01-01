@@ -3,7 +3,7 @@ name: release-v171-assets
 on:
   push:
     paths:
-      - '.release_v171/**'
+      - '.release_v171/done.txt'
 
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - name: Decode payloads
         run: |
           set -e
-          mkdir -p out .release_v171/decoded
+          mkdir -p out
           base64 -d .release_v171/app.b64 > out/yuanmeng-farm-helper-android-v1.71.apk
           base64 -d .release_v171/source.b64 > out/yuanmeng-farm-helper-android-source-v1.71.zip
           cp .release_v171/README.md README.md
