@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.9 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.10 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.8.zip`（zip 里就是 `publish_v38` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.10.zip`（zip 里就是 `publish_v310` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py / guofang_ocr.py / guofang_panel.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -208,3 +208,12 @@ v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回�
 - 日志逐次打印「📊 果坊积分：团队 X/8000，个人 Y/2000」，结果写明最终积分；运行页文案说明新规则。
 - `farm_service.py` 协议 3.9；`AppState.AppVersion`、侧栏、设置页更新为 v3.9；`APP_VERSION = 2.6`。
 - 验证：`test_guofang_v166.py` 18 项全过（含录屏帧 0/0、450/450、遮挡帧）；`test_guofang_v165.py` 回归；WinUI v3.9 自包含发布启动正常。
+
+## v3.10：缤纷果坊智能选果提交（与安卓 v1.72 / Win7 v2.7 同步）
+
+- 规则：团队 8000 分满、个人满奖励最低 2000 分；个人不够 2000 时照常提交（全交也不够缺口就全交，当前档 + 团队档照拿），个人到 2000 立即停，不再主动包场团队 8000，剩余活动果留到下一场。
+- 新增 `guofang_panel.py`：右侧白色提交面板定位、底部「提交可得：N积分」读分（复用 `countdown_ocr` 模板）、4×4 活动果卡 `find_cards`（`card_occupied` 加 9 个采样点至少 2 个彩色像素过滤空面板灰字）、绿色提交按钮 `submit_button_xy`、「姜柿来袭」奖励弹窗 `looks_like_reward_dialog` 与关闭点 `find_reward_close`；纯策略 `choose_subset(values, target)` 用 0/1 子集和选「≥目标且过冲最小、并列果数最少」的组合，全选 ≤ 目标返回全部。
+- `ym_farm_bot.py`：`run_steps(..., step_hook=None)` 在每步等待后/执行前/全部完成后调用钩子，钩子返回 True 就提前收工并记 `last_stopped_early`；`farm_client._run_verified` 新增 `step_hook`，只在主路线首段（`resume == 0`）传给 `bot.run_steps`。
+- `farm_client.py`：`_gf_submit_cycle` 开场读积分牌后优先走 `_gf_submit_cycle_smart`：首交/连交路线只用来走到提交面板（`_gf_open_panel_intercept` 每步前截图，看到面板立刻停）；逐颗点卡读「提交可得」差值探出分值，选果后取消多余卡并读面板实测总分，点提交、等面板关闭并关奖励弹窗；提交后读积分牌实测，读不到按本批加分估算；个人 ≥2000 / 倒计时保护 / 急停 / 无活动果 / 无面板自动停；没录【果坊连交】只交首批；提交面板识别不可用时回退 v3.9 的 2000/8000 连续提交流程。
+- `farm_service.py` 协议 3.10；`AppState.AppVersion`、侧栏、设置页更新为 v3.10；`APP_VERSION = 2.7`；运行页说明文案改为智能选果规则。
+- 验证：`test_guofang_v172.py` 59 项全过（10 张参考帧面板/读分/7 卡/弹窗、缺 50 分精准选果、全交 70 分、个人已满 0 批、读不到积分牌按 +450 估算 5 批停等）；`test_guofang_v166.py` 18 项、`test_guofang_v165.py`、`test_guofang_v163.py` 回归全过；WinUI v3.10 自包含发布构建成功。
