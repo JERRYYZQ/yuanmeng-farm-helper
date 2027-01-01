@@ -148,7 +148,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 - `countdown_ocr.py`：新增 `fish_card_features` / `looks_like_fish_bait_count` / `looks_like_fish_no_card`——整行白底≥0.30 且左半深色≥0.12、橙色≤0.015 才是「可钓次数卡」；整行白底<0.10 判「无白卡」；24 张真机裁剪帧离线验证全对（可钓次数 3/3、无白卡 2/2、正常时间 11/11）。
 - `farm_client.py`：`_cd_after_task` 在 OCR 前先判鱼塘卡片三色特征，`_last_uncollected_why` 记 `bait`/`nocard`；OCR 两帧 `score≥0.95` 才采纳；成功后把实际读到数字的 `sub_roi` 存进 `hint_roi`（重新校准清掉旧值），下次优先只看这一小行。`_run_verified` 增加后段续走：过半且只剩 1~5 步时自检对不上 → 按录制坐标续走收尾并标记 `_completion_uncertain`；`_play_worker` 对收花/收动物/收鱼/收加工物/收贵宾统一：不确定完成或鱼卡片强证据 + 读不到下一轮时间 → 不算完成、8 秒后从第 1 步重收，连续 3 次歇 10 分钟；`_after_run` 后重新应用刚读出的倒计时锚点，读数优先生效。`APP_VERSION = 2.2`。
 - `ym_farm_bot.py`：点击前自检最多看 3 帧（0/120/320ms），落在 `[VP_THRESHOLD-0.04, VP_THRESHOLD)` 再等 300ms 补看一帧；日志相似度改 3 位小数并显示阈值。
-- `farm_service.py`：后端 hello 协议 `3.4`；`AppState.cs` 界面版本 `v3.4 · WinUI 3`。
+- `farm_service.py`：后端 hello 协议 `3.4`；`AppState.cs`、`MainWindow.xaml` 侧栏、`SettingsPage.xaml(.cs)` 的界面版本与在线更新当前版本号统一为 `3.4`（`v3.4 · WinUI 3`）。
 - 验证：Python 行为测试 `_run_verified` 第 13/17 步自检失败自动续走 5 步并标记不确定完成；`_play_worker` 连续 3 次 8 秒重试后转 10 分钟并清零、第 4 次成功读到时间后恢复 `_after_run` 并按锚点排 3600 秒；真机帧 `_cd_after_task` 测试 bait/nocard/17:34 成功排期全通过；WinUI 3 自包含发布启动成功，`farm_service.py` hello 返回 `version: 3.4`。
 
 ## 版本
