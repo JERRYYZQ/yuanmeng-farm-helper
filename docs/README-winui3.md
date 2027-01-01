@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.7 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.8 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.7.zip`（zip 里就是 `publish_v37` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.8.zip`（zip 里就是 `publish_v38` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -191,3 +191,11 @@ v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回�
 - `farm_client.py`：新增 `recovery_offline_linked / recovery_should_retry` 纯函数与恢复补跑状态；`_play_worker` 的未确认收成、`mismatch`、回放中断失败分支都会调用 `_offline_related_failure` 检查当前画面/最近断网事件，命中则 `_hold_for_offline_recovery` 挂起并 10 分钟兜底，不再排到第二天；`_net_recover_worker` 只回放 1 遍恢复路线并复核当前画面，画面正常或已恢复时 `_schedule_recovery_retry_if_needed` 把任务提前到 10 秒后自动补跑（最多 2 次）；空闲调度每 20 秒巡检掉线/登录画面；自动运行/急停清空恢复状态。
 - `farm_service.py` 协议 3.7；`AppState.AppVersion`、侧栏、设置页版本更新为 v3.7；根 README、`使用说明.txt` 同步。
 - 验证：`test_recovery_v164.py` 33 项全过；`test_guofang_v163.py` 回归全过；WinUI v3.7 自包含发布启动正常。
+
+## v3.8：缤纷果坊备果后清仓只卖非活动 + 30 秒倒计时提前收手（与安卓 v1.65 / Win7 v2.5 同步）
+
+- 新增可选任务【奇迹农场-果坊清仓】：备果成功后自动跑一次，只勾【非活动】出售、保留带「曙光」标记的活动果，防止仓库果实 700 满仓后收不了；清仓不独立定时，只由【果坊备果】调用；没录时只写日志提醒（备果路线本身已含出售的可继续沿用）。
+- 连交循环按实测一次连交耗时动态提前收手：`max(gf_window_guard_sec, 30) + clamp(实测耗时+1.5, 3~12)` 秒，默认约提前 35 秒停止发新点击；若路线突然变慢、失败发生在 21:09:29 之后，归因为「已到活动结束前 30 秒倒计时提示（正常收工）」，不再误报路线对不上。
+- 修复 `gf_unchanged_stop=0` 被当成默认 2 的问题；运行页两阶段说明文案更新为「收果 + 清仓只卖非活动、留活动果」。
+- `farm_service.py` 协议 3.8；`AppState.AppVersion`、侧栏、设置页版本更新为 v3.8。
+- 验证：`test_guofang_v165.py` 全过；`test_guofang_v163.py`、`test_recovery_v164.py` 回归全过；WinUI v3.8 自包含发布启动正常。
