@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.53 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.54 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1372,6 +1372,32 @@ v1.26 补：
 - `build.ps1` 全流程通过，APK 317.4 KB，`aapt2 dump badging` 核验 `versionCode=53 / versionName=1.52`。
 - Android 17 API 37 模拟器 `adb install -r` + `am start` 启动成功（PID 正常、无 FATAL EXCEPTION）。
 - Java 单测：`0:56` → 3360 秒；`24:01` 拒绝；缺分钟拒绝；00:08→当天 00:58:20；00:57:21→当天 00:58:20；两帧相同 true / 不同 false。
+
+---
+
+## 66. v1.54：新增「一键导出诊断日志」，排查不再靠截图猜
+
+**痛点**：安卓版运行日志只在内存里（最多 600 条），真机出问题只能靠用户截图反推 OCR 结果和排期，看不到两帧读数、候选得分、ROI、孔洞差和切分 trace。
+
+**实现**：
+- 新增 `Diag.java`：
+  - `recordOcr(...)`：记录每次自动识读/校准预览的 `kind/task/fmt/attempt/roi/imgW/imgH/t1/t2`、两帧完整结果（`ok/sec/text/groups/score/sim/mask/autoLocated/subRoi/err/trace`）和最终决策；落盘到 `files/diag_ocr.txt`，内存环形缓冲保留最近 30 条，杀进程/重启后仍可导出。
+  - `buildReport(Context)`：生成 UTF-8 诊断 txt，包含导出时间/时区、App 版本/versionCode、包名、机型/品牌/系统/屏幕/语言、运行状态（`Engine` 状态、无障碍、悬浮窗、前台保护）、最近崩溃、最近 OCR/排期诊断、配置摘要（playback/switch/net/water/animal/countdown + 任务 steps/alts 计数，不含步骤详情）、最近 600 条运行日志。
+  - `export(Context)`：通过 MediaStore 写入 `下载/元梦农场助手/元梦农场助手_诊断_yyyyMMdd_HHmmss.txt`（API 29+，无需存储权限），写完后 `IS_PENDING=0`。
+  - `share(Context, uri, fileName)`：`ACTION_SEND` + `EXTRA_STREAM` + `ClipData` 授权 + 系统 Chooser，可直接发微信/QQ/豆包。
+  - `installCrashHandler(Context)`：进程级 `UncaughtExceptionHandler`，未捕获异常堆栈（含线程、时间）写入 SharedPreferences `ymfarm_diag.crashes`，再交回系统默认处理器；在 `MainActivity.onCreate`、`Engine.init`、`FarmService.onStartCommand`、`FarmAccessibilityService.onServiceConnected` 安装。
+- `CountdownOcr.java`：`Result` 新增 `trace` 字段；`Cls` 新增 `holes`（观测字形孔洞数）与 `holeDiff`（与最佳模板孔洞差）；`recognizeMask` 逐 run 追加 `run#i{x,w,h,asp}->d:8 s=0.9 holes=2 hd=0`（含过窄/过高/宽 run 拆分/单位/拒绝原因），随 `Result` 一起返回。
+- `Countdown.java`：`afterAutoTask` 在截屏失败、两帧识别失败、钟点/秒数校验不通过、成功排期等所有分支调用 `Diag.recordOcr`；`preview` 新增 `task` 参数并记录校准预览；`saveCalibration` 记录校准保存摘要；异常记录 `Diag.recordNote`。
+- `CountdownDialog.java`：预览调用传入任务名 `Countdown.preview(task, ...)`。
+- `Engine.java`：新增 `snapshotLogs()` 返回当前内存日志副本；`init` 安装崩溃捕获。
+- `MainActivity.java`：运行页「运行日志」卡片下方新增「导出诊断日志」按钮及说明；后台线程导出，失败弹窗、成功 toast 并调起分享面板；新增内部自测入口 `--es debug_diag export`（只导出不分享）、`CountdownDebug` 新增 `--es debug_cd preview`（跑一次合成预览写入诊断）。
+- 版本：`AndroidManifest.xml` versionCode 55 / versionName 1.54，`Update.java` VERSION_NAME 1.54 / VERSION_LABEL v1.54，`build.ps1` 同步。
+
+**验证**：
+- `build.ps1` 全流程通过，APK 325.4 KB；`adb install -r` 成功；`dumpsys package` 核验 `versionCode=55 / versionName=1.54`。
+- Android 17 模拟器：`--es debug_diag export` 导出 `元梦农场助手_诊断_20270101_101846.txt`（3430 字节），包含全部章节（设备/版本/运行状态/崩溃/OCR 诊断/配置摘要/运行日志）。
+- `--es debug_cd preview` 读出 `10:49:30` / `10:49:29`（`agree=true`、`traceLen=484`）；重启进程后再导出 4923 字节，txt 的「最近 OCR」章节包含两帧结果与逐 run trace（`run#1{x=93,w=65,h=123,asp=0.528}->d:0 s=0.957 holes=1 hd=0` 等）及决策「两帧读数一致，预览通过」，证明诊断记录落盘可跨进程保留。
+- 真机截图回归：`--es debug_cd ocr --es debug_file .../bug4.jpg`，`CDTEST done pass=14 fail=0`，`03:11` 三条 ROI 均 `sec=11460 text=3:11 groups=[03,11] sim≈0.903`。
 
 ---
 
