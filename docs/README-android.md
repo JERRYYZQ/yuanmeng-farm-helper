@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.56 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.57 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1393,6 +1393,29 @@ v1.26 补：
 - `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
 - Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
 - 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
+
+---
+
+## 69. v1.57：自动收鱼走完流程不从头循环 —— 后段位置自检临界不再整条重放，续走剩余步骤后由结束画面校验 + OCR 收尾
+
+**痛点（来自真机诊断包 `元梦农场助手_诊断_20270101_133246.zip`）**：v1.56 装上后沿用旧录制，13:28:20 到点自动收鱼，走到第 13/17 步走位后自检相似度 `0.38`（后续 `0.36 / 0.37 / 0.35 / 0.37`）全部低于 `0.38` 被判 `blocked`；旧逻辑立刻从第 1 步把 17 步整条重放，结果已经撒下的鱼饵又被从头操作一遍，连续重放 5 次都没走到第 14~17 步，从未进入 `checkEnd` 和 `Countdown.afterAutoTask`，既不识别下一轮鱼成熟时间，也收不到鱼。
+
+**根因**：`Engine.runVerified` 的 `blocked` 分支处理「摇杆走位后画面相似度低」时，默认当作前段被宠物/障碍挡住，直接复位 + 从第 1 步重跑；但收鱼第 13 步之后鱼群/水面/卡片本身会变，画面相似度天然在 `0.35~0.38` 临界，触发后重头再来会重撒鱼饵、破坏已经完成的收鱼流程。而且旧策略要求先过第 13 步步检，导致第 14~17 步的收尾点击永远没机会执行。
+
+**实现（`android/src/com/jerry/ymfarm/Engine.java`）**：
+- `runVerified` 的 `blocked` 分支：
+  1. 先调用 `checkEnd(endVp)` 核对当前画面是否已经到「录制完成画面」；若 `em0 == null` 且 `lastEndCheck` 以「通过」开头，说明画面其实已经完成，日志写「走位自检没过但当前画面已经是做完后的画面 → 按完成处理，不再从头重跑」，直接 `return true`，把结束帧交给 `Countdown.afterAutoTask` 做 OCR 排下一轮。
+  2. 若未到结束画面，且 `endVp != null`、`remain = steps.size() - 1 - res.k` 满足 `1..5`、并且 `res.k >= steps.size() / 2`（流程后段，本案例第 13/17 步：remaining=4、12≥8），不从头重跑：调用新增重载 `replaySeg(steps, res.k + 1, tag + "·续", false, /*skipPostVp=*/true)`，从第 14 步续走完剩余步骤；续走期间跳过摇杆段尾 `post_vp` 自检（避免再次卡在同一临界），最后统一调用 `checkEnd(endVp)` 校验结束画面，通过则 `return true`，由调度器进入 OCR。
+  3. 续走本身被急停按原样返回 `stop`；续走失败或最终结束画面校验仍不过时记 `lastFail = "latefail"`，`lastDetail` 写明「第 X 步位置自检没过，已继续走完剩余步骤」或续走失败原因。
+- `Engine.playTaskInner`：新增 `latefail` 分支——本轮不再从头重放（避免重复撒饵/重复操作），有 `at` 定点的任务用 `nextSlot` 顺延到下一次定点，没有定点的 600 秒后再试，日志写明下次时间。
+- `Engine.replaySeg`：新增 5 参重载 `replaySeg(steps, start, tag, vfy, skipPostVp)`，原 4 参重载委托 `skipPostVp=false`；`post_vp` 检查条件改为 `!skipPostVp && post != null && Config.playback().optBoolean("end_check", true)`。其它调用（`playRawRoutes` / 重试路线）行为不变。
+- 阈值保持 `Vp.SEG_THRESHOLD = 0.38`、`Vp.FULL_THRESHOLD = 0.40`；旧录制格式不变，无需重录。
+- 版本：`AndroidManifest.xml` versionCode 58 / versionName 1.57，`Update.java` VERSION_NAME 1.57 / VERSION_LABEL v1.57，`build.ps1` 同步。
+
+**验证**：
+- `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 333.4 KB（341364 字节量级）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=58 / versionName=1.57`。
+- Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`。
+- 代码核对：`blocked` 后段分支先 `checkEnd` 兜底、再 `replaySeg(skipPostVp=true)` 续走、最后 `checkEnd` 判定；续走通过即 `return true` 进入 `Countdown.afterAutoTask`；任一步失败都标 `latefail` 且 `playTaskInner` 不再从第 1 步重放。
 
 ---
 
