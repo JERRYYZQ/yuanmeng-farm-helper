@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.61 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.62 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1393,6 +1393,23 @@ v1.26 补：
 - `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
 - Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
 - 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
+
+---
+
+## 74. v1.62：重新设计「排期」导航图标（实心圆角日历 + 表盘时钟）
+
+**问题**：底部导航「排期」上一版仍用水滴 / 浇水图标，和当前页面语义（定时排期）以及「运行 / 任务 / 更多」的实心圆角粗线条图标风格不一致，视觉上像少了一个功能页。
+
+**实现**：
+- `Icons.java` 的 `idx == 2` 重画：主体为实心圆角日历（`addRoundRect(cx-0.95s, cy-0.62s, cx+0.95s, cy+0.96s, r=0.30s)`），中间用 `EVEN_ODD` 镂空圆形表盘（圆心 `cy+0.16s`、半径 `0.52s`），表盘内画时针（垂直，`r=0.11s`）与分针（朝右，`r=0.11s`）；顶部左右各一个圆角挂环（`x=-0.56s..-0.30s` 与 `x=0.30s..0.56s`，`y=-1.10s..-0.42s`，`r=0.13s`）。绘制前 `p.setStyle(FILL); p.setStrokeWidth(0f)`，表盘画完恢复 `WINDING`，线条粗细、圆角与其它三个 tab 对齐。
+- `LiquidGlassBar`（底部悬浮液态玻璃栏）与 `GlassNavRail`（平板侧栏）共用 `Icons.draw`，两处自动生效。
+- 版本：`AndroidManifest.xml` versionCode 63 / versionName 1.62，`Update.java` VERSION_NAME 1.62 / VERSION_LABEL v1.62，`build.ps1` 同步 `--version-code 63 --version-name 1.62`。
+
+**验证**：
+- `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341.4 KB。
+- Android 17 模拟器 `adb install -r` 成功；`dumpsys package com.jerry.ymfarm` 核验 `versionCode=63 / versionName=1.62`。
+- 模拟器 OCR 回归 `--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`。
+- 模拟器截图 `shots/android_v162_final.png` 与放大图 `shots/android_v162_nav_zoom.png` 确认底部「排期」显示新日历 + 表盘时钟图标，粗细与「运行 / 任务 / 更多」一致。
 
 ---
 

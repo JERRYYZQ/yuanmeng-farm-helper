@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.4 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.5 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.4.zip`（zip 里就是 `publish_v34` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.5.zip`（zip 里就是 `publish_v35` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -151,6 +151,29 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 - `farm_service.py`：后端 hello 协议 `3.4`；`AppState.cs`、`MainWindow.xaml` 侧栏、`SettingsPage.xaml(.cs)` 的界面版本与在线更新当前版本号统一为 `3.4`（`v3.4 · WinUI 3`）。
 - 验证：Python 行为测试 `_run_verified` 第 13/17 步自检失败自动续走 5 步并标记不确定完成；`_play_worker` 连续 3 次 8 秒重试后转 10 分钟并清零、第 4 次成功读到时间后恢复 `_after_run` 并按锚点排 3600 秒；真机帧 `_cd_after_task` 测试 bait/nocard/17:34 成功排期全通过；WinUI 3 自包含发布启动成功，`farm_service.py` hello 返回 `version: 3.4`。
 
+## v3.5：修复自动排期页下拉框点不了 + 自适应排期布局 + 窗口 DPI 缩放
+
+**问题**：自动排期页的「目标任务」「读数格式」下拉框刚展开就弹回、选项点了不生效；在 125% / 150% 系统缩放下右侧控件还会被挤出窗口。
+
+**根因**：
+1. `farm_service.py` 的 `snapshot()` 含每次都会变的 `server_time = time.time()`，`pump_state()` 每 200ms 比较整段 JSON，导致约 5Hz 无条件推送 `state`。
+2. `AppState.ApplyState()` 每个 state 末尾无条件 `RaiseAllExplicit()`；`RaiseCd()` 无条件通知 `CountdownTasks / CountdownFmtLabels / CountdownTaskIndex / CountdownFmtIndex / CountdownEnabled / CountdownStatus`。`CountdownFmtLabels` 每次 `.ToList()` 生成新列表，`ApplyCountdownJson()` 每次用后端数组替换 `_cdTasks` 并用后端旧 `sel` 覆盖本地 `_cdSel`。WinUI 的 x:Bind 每次收到通知都会重新设置 ComboBox 的 `ItemsSource` 和 `SelectedIndex`，下拉弹层刚展开就被重置/回弹。
+3. `WaterPage.xaml` 倒计时设置区把「目标任务 230 + 读数格式 210 + ToggleSwitch + 截屏校准按钮」放在固定横向 StackPanel；`MainWindow.xaml.cs` 直接用物理像素计算窗口大小，未按 DPI 换算，在高缩放下窗口实际 DIP 偏窄，右侧控件溢出。
+
+**实现**：
+- `farm_service.py`：新增 `state_change_key(snap)`（复制 snapshot 后 `pop("server_time")` 再 `json.dumps(sort_keys=True)`），`pump_state()` 只在该 key 变化时才 emit `state`。
+- `AppState.cs`：倒计时状态增加稳定缓存与通知签名（`_cdFmtLabelsView / _cdFmtViewSig / _cdRaisedTaskSig / _cdRaisedFmtSig / _cdRaisedTaskIndexKey / _cdRaisedFmtIndexKey / _cdRaisedEnabledKey / _cdRaisedStatus / _cdRaisedCalibrating`）；`CountdownFmtLabels` 走 `EnsureCdFmtView()` 缓存；`ApplyCountdownJson()` 对 `task_names / fmt_order / fmt_labels` 先比较内容，真变化才替换 List；`RaiseCd()` 按属性签名只通知真正变化的项，任务行规则变化（`_cdSig`）才刷新任务行；新增本地操作 pending 保护（`_pendCdSel / _pendCdFmtTask / _pendCdFmt / _pendCdEnTask / _pendCdEnVal`，3 秒超时），pending 期间忽略后端在途旧 `sel / fmt / enabled` 与旧排期字段，后端确认或超时后恢复同步；`ClearCdPending()` 在 hello/fatal/bye 调用；`ApplyState()` 不再末尾 `RaiseAllExplicit()`，按 `SettingsStateSig / WaterStateSig / AnimalStateSig` 变化通知，`HeroSub` 仅 `next_name / next_due / current_task` 变化时刷新；`RaiseAnimal()` / `RaiseWater()` 去掉无条件索引通知；构造函数先 `EnsureCdFmtView()`；新增 `RaiseSettingsExplicit()`。
+- `Models.cs`：`TaskItem.ApplyFromBackend()` 改为返回 `bool`，先比较新旧字段（含 `_isNonTimed`），有变化才赋值并 `RaiseComputed()`。
+- `Pages/WaterPage.xaml`：排期设置区改为自适应 Grid——第一行两列等宽 ComboBox（`目标任务`、`读数格式`，`MinWidth=180`、`Stretch`），第二行左侧「开启倒计时排期」ToggleSwitch + 右侧「截屏校准」按钮；作物总时长行、收动物行改为 Auto 列 ComboBox + 星号列可换行文本；手动种的行改为 TimePicker 236 + 「已浇」ComboBox 100（第一行），「按这个时间计时」+「撤销」按钮（第二行）。
+- `MainWindow.xaml.cs`：`GetDpiForWindow` 获取窗口 DPI，把 `WorkArea` 物理像素换算为 DIP 后再算最小尺寸（`minW=min(940,max(720,workWDip-16))`、`minH=min(640,max(520,workHDip-16))`）与默认尺寸（`wDip=min(1220,max(minWDip,workWDip-48))`、`hDip=min(940,max(minHDip,workHDip-48))`），`MoveAndResize` 与 `PreferredMinimumWidth/Height` 统一乘 DPI 缩放。
+- 版本：`farm_service.py` hello 协议 3.5；`AppState.AppVersion`、`MainWindow.xaml` 侧栏、`SettingsPage.xaml(.cs)` 当前版本与在线更新当前版本统一为 3.5（`v3.5 · WinUI 3`）。
+
+**验证**：
+- 真实后端去重：启动 `farm_service.py` 3.3 秒输出 `hello_lines=1, state_lines_in_3.3s=2, total_lines=4`（修复前约 16 条 state / 3.3 秒）。
+- 真实 WinUI 3.5 + 真实 `farm_service.py` 集成自测（监听 `PropertyChanged` 并真实切换选项）：连接成功；空闲 3 秒 `Tasks=0, FmtLabels=0, TaskIndex=0, FmtIndex=0, Enabled=0, Status=0`（修复前每项约 15 次/3 秒）；`sel` 从「星宝农场-收鱼」切到「星宝农场-收动物」`ok=True`、`raised: Tasks=0,FmtLabels=0,TaskIndex=1,FmtIndex=1,Enabled=1,Status=0`；`fmt` 从「时:分:秒」切到「成熟时刻 时:分」`ok=True`、`raised: Tasks=0,FmtLabels=0,TaskIndex=0,FmtIndex=1,Enabled=0,Status=0`；`enabled` 从 False 切到 True `ok=True`、`raised: Tasks=0,FmtLabels=0,TaskIndex=0,FmtIndex=0,Enabled=1,Status=1`；切回原任务后选择保留。
+- WinUI 3.5 自包含发布（`publish_v35`）启动成功，截图 `shots/winui35_final.png` 确认侧栏 `v3.5 · Windows App SDK 2.7`、顶栏「WinUI 3 · 真实引擎」、后端已连接（Python 3.12.10）。
+- 页面布局截图 `shots/water_v35.png` 确认排期设置区两列下拉框与按钮完整显示在 1220×940 窗口内。
+
 ## 版本
 
-v3.4 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 读游戏倒计时自动排下一轮（v2.9 修复整张大框选误读 0:08，整块与行候选统一评分）。
+v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 自动排期页自适应布局 + 倒计时选项稳定缓存 · 读游戏倒计时自动排下一轮（v2.9 修复整张大框选误读 0:08，整块与行候选统一评分）。
