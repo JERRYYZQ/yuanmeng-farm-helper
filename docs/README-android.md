@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.59 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.60 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1393,6 +1393,28 @@ v1.26 补：
 - `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
 - Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
 - 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
+
+---
+
+## 72. v1.60：可钓次数行被 OCR 误读成 1:01/2:02 —— 检测提前到 OCR 之前，命中就直接按未收成重收
+
+**真机日志证据（诊断包 20270101_160700）**
+- 16:03:20 开始收鱼；16:03:57 第 13/17 步位置自检 `0.35 < 0.38` 判 `blocked`（用户现场：好友突然闯入）；后段续走 14~17 步；16:04:06 `checkEnd` 整屏相似 0.569 判通过，日志「结束画面相似 → 等鱼塘成熟时间复核」。
+- 16:04:07 / 16:04:09 两次复核，鱼塘卡片时间行实际还是「可钓次数 2/2」，但 OCR 从该行读出 `1:01`（第1帧）与 `2:02`（第2帧）——两次尝试都是 **两帧 `ok=true` 但对不上**。v1.59 的可钓次数检测写在 `!r1.ok || !r2.ok` 失败分支里；这里是「放弃：两帧成熟时刻对不上」，根本没执行检测，`lastSawBaitCard=false` → 落入「按已收完记，下一轮排期没更新」分支，仍然需要用户急停再开始才收到鱼并排到 16:51:20。
+- 日志原文：`[16:04:07] … decision=放弃：两帧成熟时刻对不上（1:01 → 2:02）…`（两次）；`[16:04:09] ✔【星宝农场-收鱼】完成` + `⚠ …结束画面相似，但没读到下一轮成熟时间（画面可能被好友带走或挡住）→ 这次按已收完记，下一轮排期没更新`。
+
+**v1.60 改动**
+1. `Countdown.afterAutoTask`：拿到两帧截图后、跑 OCR 之前，先对收鱼任务（`Config.FISH_TASK`）且已有 `hint_roi` 时调用 `CountdownOcr.looksLikeFishBaitCount(im1/im2, prior)`；两帧都命中就置 `lastSawBaitCard=true`、`lastErr` 记为可钓次数行，写诊断 decision「未收成：鱼塘卡片时间行仍是「可钓次数 N/N」→ 鱼还没收成（鱼饵没消耗）」并 `continue`，本轮 OCR 结果直接作废——彻底杜绝把 2/2 之类数字解释成时间。
+2. 删除原来只在 `!r1.ok || !r2.ok` 分支里做的可钓次数检测（已由前置检测覆盖）；`lastSawBaitCard` 跨两次尝试保持置位。
+3. `Engine.playTaskInner` 的 `uncollected` 分支不变：不更新 `lastCompletedTask`、`lastFail="uncollected"`、`lastEndCheck` 写未确认、`setNextDue(now+8000)`、日志「刚才不算完成；8 秒后自动从第 1 步重收（鱼饵没消耗，不会重复撒饵）…」。
+
+**离线复验（同公式同采样）**
+- 16:04 四张失败帧 `ocr_1798790647870_001_f1/f2.jpg`、`ocr_1798790649654_002_f1/f2.jpg`：darkL 21.9% / 22.4% / 22.1% / 22.1%，orangeL 全 0.0% → 全判 bait=true（画面可见卡片「下黄昏层初级饵 · 可钓次数 2/2」）。
+- 16:06 两张成功帧 `ocr_1798790806292_003_f1/f2.jpg`（16:49 成熟）：darkL 6.2%，orangeL 5.7% → 判 bait=false。
+
+**验证**
+- `build.ps1` 通过：APK 341.4 KB；Android 17 模拟器 `adb install -r` 成功，`dumpsys package` 显示 `versionCode=61 / versionName=1.60`。
+- OCR 回归 `debug_cd ocr`（原始 3008x1880 截图）：`CDTEST done pass=15 fail=0`。
 
 ---
 
