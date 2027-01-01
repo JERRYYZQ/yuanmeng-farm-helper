@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.6 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.7 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.6.zip`（zip 里就是 `publish_v36` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.7.zip`（zip 里就是 `publish_v37` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -185,3 +185,9 @@ v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回�
 - 备果开始（未录备果则从整点开始）到本场结束为保护期，自动暂停【奇迹农场-无人机收果卖果】。
 - 活动日历可配置（默认 `4:21-23;5:8-23;6:8-23`；支持 `2027-01-02:8-23` 加场、`2027-01-02:off` 停场）。
 - 界面：运行页「特殊检测」新增整点前备果、每轮最多提交、活动日历；后端协议 3.6；`AppState.AppVersion`、侧栏与设置页版本更新到 v3.6。
+## v3.7：断网/掉线重连后自动补跑收鱼（与安卓 v1.64 / Win7 v2.4 同步）
+
+- 真机日志（安卓 v1.62 `20270101_230221`）根因：收鱼流程后段遇到游戏掉线/登录画面，`latefail` 后旧逻辑按每天定点排到第二天 13:27:20；网络状态没变导致自动重登发现得晚，重登后也没有把收鱼补跑。
+- `farm_client.py`：新增 `recovery_offline_linked / recovery_should_retry` 纯函数与恢复补跑状态；`_play_worker` 的未确认收成、`mismatch`、回放中断失败分支都会调用 `_offline_related_failure` 检查当前画面/最近断网事件，命中则 `_hold_for_offline_recovery` 挂起并 10 分钟兜底，不再排到第二天；`_net_recover_worker` 只回放 1 遍恢复路线并复核当前画面，画面正常或已恢复时 `_schedule_recovery_retry_if_needed` 把任务提前到 10 秒后自动补跑（最多 2 次）；空闲调度每 20 秒巡检掉线/登录画面；自动运行/急停清空恢复状态。
+- `farm_service.py` 协议 3.7；`AppState.AppVersion`、侧栏、设置页版本更新为 v3.7；根 README、`使用说明.txt` 同步。
+- 验证：`test_recovery_v164.py` 33 项全过；`test_guofang_v163.py` 回归全过；WinUI v3.7 自包含发布启动正常。
