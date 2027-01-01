@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.62 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.63 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1607,3 +1607,10 @@ v1.26 补：
 - `build.ps1` 全流程通过；Android 17 API 37 模拟器安装 `adb install -r` 成功；`aapt2 dump badging` 核验 `versionCode=54 / versionName=1.53`。
 - 用户 3008×1880 真机截图 `03:11 成熟` 三组 ROI 全部 PASS：`sec=11460`、`text=3:11`、`groups=[03, 11]`、`sim≈0.903`；`CDTEST done pass=14 fail=0`。
 - 电脑版跨字体基准（模板限定安卓 8 套系统字体，测未参与建模板的字体）：圆体 `方正兰亭圆简体_中粗` 12/17→17/17（28px/40px 全过），`seguisb / calibrib / gadugib / ebrimabd / ariblk / 方正兰亭圆准` 17/17；全模板下 `Deng.ttf / bahnschrift.ttf` 17/17。
+
+## 75. v1.63：缤纷果坊两阶段（果坊备果 + 首交 + 果坊连交）+ 活动日历 + 保护期
+
+- 新增任务【奇迹农场-果坊备果】与【奇迹农场-果坊连交】，`Config.java` 新增 `GF_PREP_TASK / GF_REPEAT_TASK / DEFAULT_GF_CALENDAR / GF_LEAD_CHOICES / GF_MAX_CHOICES` 与 `gfPrepLead()/gfSubmitMax()/gfCalendar()/guofang()`；老的【奇迹农场-缤纷果坊】录制继续当首交路线。
+- `Engine.java` 新增 `gfCalendarValid/gfEnsureCal/fwWindowOpen/gfCurrentPrepTarget/gfPrepDue/gfProtectUntil/gfSubmitStartAt/nextOpenHourStart/gfSubmitCycle`；整点先首交再连交，到上限、窗口剩 30 秒、路线自检对不上、画面连续 2 次几乎无变化或急停停止；整点桶毫秒 bucket 持久化幂等；备果开始到本场结束保护期暂停【无人机收果卖果】。
+- 「更多设置」新增两阶段设置卡：整点前备果（5/10/15/20/30/45/60 分钟，默认 15）、每轮最多提交（1/3/5/7/10/15/20/30 次，默认 7）、活动日历（默认 `4:21-23;5:8-23;6:8-23`，支持 `2027-01-02:8-23` 加场、`2027-01-02:off` 停场）；日历格式不对保留旧值并写日志。
+- 新增 `GuofangDebug` 自测入口（`adb shell am start -n com.jerry.ymfarm/.MainActivity --es debug_gf test --es debug_file /sdcard/Download/gftest.txt`），模拟器 44 项调度/日历/幂等/保护期测试全部通过；版本 `versionCode=64 / versionName=1.63`。

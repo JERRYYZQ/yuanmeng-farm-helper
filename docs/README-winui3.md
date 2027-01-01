@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.5 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.6 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.5.zip`（zip 里就是 `publish_v35` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.6.zip`（zip 里就是 `publish_v36` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -177,3 +177,11 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 ## 版本
 
 v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回放引擎（farm_service.py + farm_client.py）· 自带便携 Python（解压即用）· 关于页 + 在线更新（GitHub 项目地址）· 自动排期页自适应布局 + 倒计时选项稳定缓存 · 读游戏倒计时自动排下一轮（v2.9 修复整张大框选误读 0:08，整块与行候选统一评分）。
+
+## v3.6：缤纷果坊两阶段（备果 + 首交 + 连交）+ 活动日历 + 保护期
+
+- 新增任务【奇迹农场-果坊备果】（整点前提前 N 分钟只收不卖攒果）与【奇迹农场-果坊连交】（提交面板点提交→确认循环）；老的【奇迹农场-缤纷果坊】录制直接作为首交路线，旧录制无需重录。
+- 整点开场先首交 1 次，再按每轮最多提交次数循环连交；到上限 / 窗口剩 30 秒 / 路线自检对不上 / 画面连续 2 次几乎无变化 / 急停自动停止；整点桶持久化幂等。
+- 备果开始（未录备果则从整点开始）到本场结束为保护期，自动暂停【奇迹农场-无人机收果卖果】。
+- 活动日历可配置（默认 `4:21-23;5:8-23;6:8-23`；支持 `2027-01-02:8-23` 加场、`2027-01-02:off` 停场）。
+- 界面：运行页「特殊检测」新增整点前备果、每轮最多提交、活动日历；后端协议 3.6；`AppState.AppVersion`、侧栏与设置页版本更新到 v3.6。
