@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.58 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.59 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1393,6 +1393,37 @@ v1.26 补：
 - `build.ps1` 全流程通过（aapt2 → javac → d8 → zipalign → apksigner v3），APK 341364 字节（333.4 KB）；`adb install -r` 成功，`dumpsys package com.jerry.ymfarm` 核验 `versionCode=57 / versionName=1.56`。
 - Android 17 模拟器 OCR 回归：`--es debug_cd ocr --es debug_file /data/local/tmp/bug4.jpg` → `CDTEST done pass=15 fail=0`（`03:11 → 11460 秒` 等 15 项全过）。
 - 代码核对：失败分支已无 `now + ...`，全部基于失败时刻 `failAt`；`blocked` 现在会按 60 / 600 秒退避，不会在任务结束时立刻重跑；阈值修改不涉及录制格式，旧录制直接可用。
+
+---
+
+## 71. v1.59：收鱼「假完成」复核 —— 后段续走后必须用鱼塘成熟时间确认，还停在「可钓次数」就自动重收
+
+**真机日志证据（诊断包 20270101_151855）**
+- 15:15:20 开始收鱼；15:15:55 第 13/17 步走位后自检 `similarity=0.36 < 0.38` 判 `blocked`（用户现场：好友突然访问，画面卡住中断，鱼实际没收到）。
+- v1.57 后段续走逻辑在 15:16:01~15:16:05 把第 14~17 步发完，15:16:06 `checkEnd` 整屏相似度 **0.521 ≥ 0.40** 误判「通过」，15:16:06~15:16:09 自动识读两次都失败（时间行实际是「可钓次数 2/2」而不是「16:01成熟」），日志「完成」但排期没有更新；用户 15:17:52 急停重跑才真正收到鱼并排期。
+- 另发现成功后续走路径没有清空 `lastFail`，报告里完成一轮后仍残留 `lastFail=blocked / lastDetail=13/17 blocked`。
+
+**v1.59 改动**
+1. `Engine.runVerified` 在两种「不确定完成」返回 true 前设 `completionUncertain=true`：① `blocked` 后 `checkEnd` 发现当前已是结束画面；② `blocked` 后段续走剩余步骤、`checkEnd` 通过。日志改为「结束画面相似，等鱼塘成熟时间复核」，不再提前写「按完成处理」。
+2. `playTaskInner` 成功分支：若不是不确定完成，行为与之前完全一致；若是不确定完成且该任务已开启/校准读倒计时（`Countdown.ready(name)`），先调用 `Countdown.afterAutoTask(name)` 做鱼塘成熟时间复核：
+   - 读到下一轮时间 → 正常完成并按新成熟时间排期，日志「✔ 完成（已用鱼塘成熟时间复核）」；
+   - 没读到且 `Countdown.lastSawBaitCard()` 为 true → 判定**鱼还没收成**：`lastFail="uncollected"`、`lastCompletedTask` 不更新、`lastEndCheck="未确认（…时间行仍是「可钓次数」→ 鱼还没收成）"`，`setNextDue = now + 8000`，日志「刚才不算完成；8 秒后自动从第 1 步重收（鱼饵没消耗，不会重复撒饵）」；8 秒后自动以完整流程重收，成功后照常 OCR 排下一轮；
+   - 没读到但不是「可钓次数」行（例如被好友带走/遮挡）→ 维持旧行为：按已收完记并明确提示「排期没更新（仍按原定点/间隔）」。
+3. `CountdownOcr.looksLikeFishBaitCount(Bitmap, hintRoi)`：收鱼 OCR 读数失败时，用上次校准/识别的时间行 `hint_roi` 做两帧一致性判定。成熟时间行「16:01成熟」左半是橙色数字（orangeL≈5.0~5.7%）、深色字少（darkL≈4.7~6.2%）；「可钓次数 2/2」行左半是深色大字「可钓次数」（darkL≈23.4%）、左半没有橙色（orangeL=0%）。规则 `darkL ≥ 12% 且 orangeL ≤ 1.5%` 两帧都满足才判 true。真机诊断 12 帧裁剪图（4 组成功时间 + 2 组失败可钓次数）离线验证全部判对，阈值与实测值两侧各有约 1.9 倍以上安全间隔。
+4. `Countdown` 新增 `lastSawBaitCard()`；`afterAutoTask` 开始时清零，失败分支记录并在诊断 decision 追加「时间行仍是「可钓次数 N/N」→ 鱼还没收成」；最终日志改为针对性的未收成说明，不再误报「可能被好友带走」。
+5. 状态清理：`playTaskInner` 成功时先清空 `lastFail/lastDetail`（`uncollected` 分支再写入失败原因）；`testTask` 测一遍成功也清空；不再出现成功一轮后报告仍显示 `lastFail=blocked`。
+6. `Config.FISH_TASK = "星宝农场-收鱼"`：`looksLikeFishBaitCount` 只在收鱼任务启用，其它任务不受影响。
+
+**验证**
+- `build.ps1`：成功，APK 341.4 KB，versionCode 60 / versionName 1.59。
+- Android 17 模拟器 `adb install -r` 成功，`dumpsys package` 显示 versionCode=60 / versionName=1.59。
+- OCR 回归 `debug_cd ocr`：`CDTEST done pass=15 fail=0`。
+- 真机诊断 12 帧裁剪图按同公式同采样步长离线校验：可钓次数帧 darkL=23.4% / orangeL=0.0%（全判 true），成熟时间帧 darkL=4.7~6.2% / orangeL=5.0~5.7%（全判 false）。
+
+**边界**
+- 自动重收只在「后段续走等不确定完成 + OCR 失败 + 两帧都确认时间行是可钓次数」时触发；正常完整走完的任务仍按原逻辑直接判完成。
+- 若鱼其实已收成但角色被好友带走、时间行不是「可钓次数」，不会重收，只按已收完记并提示排期未更新，避免重复撒饵。
+- 本次仍是基于真机诊断帧的离线校验 + 模拟器回归，尚未有真机再次遇到好友卡顿的实测日志。
 
 ---
 
