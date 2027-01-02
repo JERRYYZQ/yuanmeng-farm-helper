@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.76 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.77 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1737,3 +1737,10 @@ v1.26 补：
 - 现场二（截图 `Screenshot_2027-01-02-09-22-55-586`）：录制悬浮条是两行、横贯顶部到约 87% 宽，挡住了右上角「仓库 / 社交 / 更多玩法」，而且按下整个条区域会被吞掉。
 - 修复二：重写 `RecorderOverlay.java`——顶部提示改成左上角一行紧凑胶囊 `● 录制中 · N 步` + 独立小按钮 `■ 结束`，18dp 圆角深色玻璃底、1dp 细描边，默认只占左上角（状态栏下 4dp），不再横跨全屏；胶囊可按住「■ 结束」拖动，位置存 SharedPreferences `ym_rec_overlay`，重启后记住；点胶囊文字区不再吞触摸，改为转发给录制捕获层照常记步骤并补发给游戏，只有「■ 结束」按钮自己消费点击（轻点结束、按住拖动）；补放手势期间胶囊与捕获层一起临时 `FLAG_NOT_TOUCHABLE`，让点击真正落到游戏按钮上。
 - 验证：`GuofangDebug test` 94 PASS / 0 FAIL；APK `versionCode=77 / versionName=1.76`（385.4 KB），Android 17 模拟器安装与版本核验通过。已发布 GitHub Release，App 内「检测更新」可直接看到 v1.76。
+
+## 89. v1.77：活动结算后的最终「恭喜获得」奖励画面自动点掉（不挡后续任务）
+
+- 现场：录制路线只到「打开果坊提交界面」为止，之后由智能算法选果提交并点掉**每次提交立即弹出**的奖励；但本场活动窗口结束（如 09:10:00）倒数 30 秒结算后，游戏还会弹出最终「恭喜获得」横幅/弹窗，v1.76 不会等它、也不点它，会一直挡在游戏画面中央，影响后面的收花、收动物、收鱼等任务。
+- 修复一（结算奖励守护）：`GuofangPolicy` 新增 `SETTLE_DELAY_MS=300`、`SETTLE_WINDOW_MS=45000`、`SETTLE_POLL_WINDOW_MS=10000`、`SETTLE_LATE_CHECK_MS=12000`，方法 `settleWatchStart / settleWatchEnd / settleWatchDue`。智能提交这一场成功后，`Engine` 按本场结束时刻预约守护（`guofang.settle_at/settle_until` 持久化，进程被杀重启也会在 `computeDueOnStart` 恢复）；窗口结束后 +0.3 秒开始、最晚保留到 +45 秒，每 600ms 截一帧，看到 `looksLikeRewardDialog` 就用 `findRewardDismissPoint` 点掉（横屏通栏横幅点右侧空白 (0.86W,0.55H)，竖版弹窗点右上角黄色圆 X），点完 650ms 复核消失即收工，写日志「✅ 果坊结算奖励画面已自动关闭」；10 秒内没看到就结束守护，写「ℹ 结算后没有看到恭喜获得画面」。`tick()` 在普通任务派发之前先处理守护。
+- 修复二（残留兜底）：`playTaskInner` 每条任务开始时（含手动「测一遍」）先查最多 2 轮奖励画面并点掉，防止某场结算横幅残留到下一次任务；守护过时（超过 +45 秒）自动取消，不长期占着调度。
+- 验证：`GuofangDebug test` 103 PASS / 0 FAIL（新增 9 项结算守护时间窗断言）；APK `versionCode=78 / versionName=1.77`，Android 17 模拟器安装与版本核验通过。已发布 GitHub Release，App 内「检测更新」可直接看到 v1.77。
