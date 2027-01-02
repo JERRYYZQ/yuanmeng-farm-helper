@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.79 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.80 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1762,3 +1762,14 @@ v1.26 补：
 - 实现三（Android 11~13 / 窗口截屏失败兜底）：整屏 `takeScreenshot` 前由 `DimHang.liftForCapture()` 把遮罩视图临时变全透明并等 56ms 一帧（背光仍是最低），截完 `restoreAfterCapture()` 立刻恢复纯黑；截屏与恢复用计数嵌套，互不串扰。
 - 实现四（自动收放）：切到其他 App / 通知栏 / 来电、回到助手界面、暂停、急停时自动撤掉遮罩并恢复亮度；无障碍服务断开时 `onAccessibilityServiceLost()` 立即撤掉遮罩，服务回来后由 `Engine` 每 2 秒 `DimHang.refresh()` 自动重挂；设置页开关下状态实时显示「生效中（近黑遮罩 99% + 背光约 1%，屏幕常亮）」。
 - 验证（Android 17 API 37 模拟器，`adb --es debug_dim test` 自测 `dim_selftest.txt`）：遮罩前 App 窗口平均亮度 `237.8` → 盖 99% 遮罩后的整屏平均亮度 `1.916`（约 0.8%，darkEnough=true）；遮罩生效期间用 `takeScreenshotOfWindow` 只截 App 窗口平均亮度 `237.8`（与遮罩前一致，windowUnaffected=true）；生产 `screenshot()` 自动走整屏兜底平均亮度 `237.3`（prodUnaffected=true）；5 秒预览结束后 `afterPreviewActive=false`，遮罩自动撤掉；遮罩期间 `adb shell input tap` 点在「开始自动运行」按钮上成功触发自动运行，穿透触摸有效；整体 `PASS=true`。`GuofangDebug test` 109 PASS / 0 FAIL。APK `com.jerry.ymfarm` `versionCode=80 / versionName=1.79`（393.4 KB），已发布 GitHub Release 供 App 内检测更新。
+
+## 92. v1.80：果坊路线落地首段识别/反向退回对齐 + 提交面板强校验/删除假完成旧流程 + 智能选果抗噪重校准 + 动态任务结束判定加宽
+
+- 背景（诊断包 `20270102_110246`，App 版本 v1.78）：① 11:00 首交 11 步跑完没开提交面板，探针 `probe_1798858836613_001.jpg` 是农场田地+“本轮团队积分已达到1分”，旧逻辑因首交任务无独立结束指纹直接算“首次提交完成”；② 11:01 连交 13 步在右侧划镜头第 7 步自检 0.329/0.346 失败，却落入「当前画面像做完后的画面 → 按完成处理」分支，之后每轮都误报“提交完成”实际一直站在积分牌/果坊附近；③ 首交/连交落地方向校验要跑整条才触发：录制时 `post_vp` 只在松手 450ms 后且用户没继续下一步才拍，手快就丢；首交跑完没到面板不切备用路线；切备用路线只改 `resume` 不把走错的摇杆反向退回分岔点，且 `gfUndoSwipes` 把右侧划镜头 swipe 也一起反滑；④ 智能选果逐颗校准只重试 1 次，点空就把分值记 0，调整后实读分 ≠ 所选组合只 warning 仍点提交；⑤ 10:24 无人机收果卖果 12 步录完约 3 秒就被 `every_min=1` 立即从终点自动重放，第 2 步起连续 blocked；⑥ 备果 11 步结束相似度 0.388/0.360/0.305 临界失败（3 帧约 1.4 秒窗口太短）。
+- 修复一（`Recorder.java`）：点击与摇杆步都保存动作前整屏 `pre_vp`；摇杆松手后 450ms 没赶上拍 `post_vp` 时，在下一动作按下前用按下前缓存帧 `backfillPrevSwipePost()` 补记，录完停机第一张稳定帧再兜底补最后一步摇杆；结束画面按路线存 `route_ends[0]=主路线`、`route_ends[1..]=备用路线`，不再让后录的备用路线覆盖任务级 `end_vp`；录完回调 `Engine.onTaskRecorded()` 把该任务下一次自动执行至少推迟 60 秒（已在更晚未来则不动），避免停在终点立刻自动重放。
+- 修复二（`Engine.java` 路线识别与退回）：`routesOf` 给每条路线装自己的 `endVp`（备用没单独录过就是 null，不共用主路线指纹）；果坊首交/连交/备果清仓一律 `mustReachPanel`，`runVerified` 在 `res.ok` 或 `blocked` 时只要没看到提交面板就换备用路线，并且换之前 `gfUndoSwipes` 按原轨迹倒序反滑退回分岔点；`gfUndoSwipes` 新增 `isJoystickSwipe` 只反滑左下摇杆（起点 `fx<=0.48 && fy>=0.52`），右侧划镜头/界面拖动不再反滑；`replaySeg` 对 `gfPanelIntercept` 强制检查每段摇杆 `post_vp`（不受用户关闭“结束画面校验”影响），落地第一段摇杆走完就能判方向、立即停手不点后面 NPC；失败文案区分“落地方向不对或半路被挡住”。旧录制缺少 `post_vp` 时仍由路线结束没到面板的分支切备用并退回分岔点，重录首交/连交后即可获得落地首段即时识别。
+- 修复三（`GuofangPanelOcr.java` 面板强校验）：`probePanel` 在右侧白带基础上增加 4×4 果实卡片网格校验（400 宽缩略图按 `CARD_COLS/CARD_ROWS` 采 3×3 点：空位平均偏离蓝灰底色 <18 且彩点 <2；有果偏离 ≥18 且彩点 ≥2），要求命中 ≥8/16 且空位 ≥2 或有果 ≥2 才认提交面板。实测参考帧 `f_0033`、`f_0045`、`f_0061` 全部识别为面板，无面板的 `f_0059`（果坊 NPC 对话）、11:00 探针 `probe_1100`、10:04 探针 `probe_1004` 全部 `panel=null`（旧算法曾把 `probe_1004` 当白带命中）。
+- 修复四（`Engine.java` 删除假完成旧流程 + 严格提交确认）：`gfSubmitCycle` 中旧连交流程整段删除（旧流程直接 `runVerified(连交)` 就记“提交完成”，会在只看到积分牌/果坊 NPC、没打开提交面板时误报）；`gfSubmitCycleSmart` 在首交/连交没到面板时返回 false 交由外层 1 分钟重试，到了面板但选果/提交失败也返回 false 重试而不是当本轮完成；`gfWaitSubmitAndCloseDialog` 要求连续 2 次识别不到面板才算关闭，防止动画/截屏限频单次读空误判；`gfOpenPanelIntercept` 失败日志按任务名区分首交/连交并存探针图。
+- 修复五（`Engine.java` 智能选果抗噪）：新增 `gfReadPanelTotalStable()` 连续两次一致才采信、不一致读第三次取中位数；`gfSmartCalibrate()` 每颗最多点 3 次直到总分真的变化，3 次都没变化判“可能被动画挡住或点空了”直接本批不提交（不再把分值记 0 继续交）；调整选果后必须实读「提交可得」== 所选组合分数，不一致就重新读取面板整盘重校准再选一遍（最多 2 轮），仍不一致本批不提交；补点提交前也复核面板分仍等于所选分数；`gfSmartSelectAndSubmit` 开头先稳定读初始总分，处理面板打开时已全选 2029 分的情况。
+- 修复六（`Engine.java` 动态任务结束判定）：普通任务 `checkEnd` 从 3 帧（约 1.4 秒）加宽到 5 帧（约 2.8 秒），缓解无人机收果/备果等动画滚动画面 0.36~0.388 临界误判；失败时除果坊面板任务外存一张 `end_mismatch` 探针图进诊断包；无复位路线且结束不一致要重跑前，先核对第一条路线第 1 步的 `pre_vp`（`startStillMatches` 阈值 0.30），当前画面不在路线起点则本轮不盲目重跑，避免在弹窗/错误界面继续误点。
+- 验证：Android 17（API 37）模拟器 `GuofangDebug test` 124 PASS / 0 FAIL（新增 v1.80 摇杆/右侧镜头分类、`routesOf` 每路线 `endVp`、录完推迟 60 秒、0 分/重复分值子集和等 15 项断言）；6 张面板参考/探针图回归：3 个真实面板全命中、3 个无面板帧全拒绝；`debug_dim test` 遮罩前窗口均值 237.175 → 遮罩后整屏 1.916（窗口级截屏仍 237.175、生产 `screenshot()` 236.438），`PASS=true`；APK `com.jerry.ymfarm` `versionCode=81 / versionName=1.80`（393.4 KB），已发布 GitHub Release 供 App 内检测更新。提示：诊断包里手机 App 版本仍是 v1.78，安装 v1.80 才有 99% 近黑遮罩与上述全部修复。
