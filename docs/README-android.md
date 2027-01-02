@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.73 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.76 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1704,3 +1704,36 @@ v1.26 补：
 - 修复二（面板已有勾选）：`gfSmartSelectAndSubmit` 逐颗点击活动果并读「提交可得」总分变化：`nowTotal > total` 记该果分值 delta、`selected[i]=true`；`nowTotal < total` 记 `total-nowTotal`、`selected[i]=false` 且不再点回；`== total` 补点重读一次确认。探测完成后 `selected[]` 就是面板当前真实勾选状态，再按 `chooseSubset` 的 `want[]` 只点击 `selected[i] != want[i]` 的卡（取消多余的、补选缺的），读最终面板总分后点提交。例如面板预选 2029（500+450+400+350+200+100+29）目标 2000 → 取消 29 分那颗、其余 6 颗保留，提交 2000 分。
 - 验证：`test_guofang_v172.py` 68 项、`test_guofang_v166.py` 18 项、`test_guofang_v165.py`、`test_guofang_v163.py`、`test_recovery_v164.py` 33 项全过；Android 17 模拟器 `GuofangDebug test` 94 PASS / 0 FAIL（新增 `preselect 2029 target2000 -> 6 fruits sum2000 without 29`、`batchTarget(0,0,2029)=2000`）；APK `versionCode=74 / versionName=1.73`（377.4 KB）。
 - 录制建议：首交路线和连交路线都只录到「提交面板完整出现」即可停，不要点果卡，也不要点「全部」或提交按钮；旧首交第 10 步 (0.64,0.79) 如果确实点了「全部」，重录一次把最后那下去掉更干净（不重录也能靠面板校准纠正）。
+
+## 86. v1.74：隔夜低亮度挂机保活、自愈与持久化亮屏轨迹
+
+- 现场（诊断包 `20270102_080445`，安卓 v1.72）：收鱼 03:19:34 成功排下一轮 `04:04:20`，04:04～07:44 之间没有任何 OCR/执行记录，07:44:39 回游戏后才补跑并读 `08:27` 排 `08:29:20`；配置摘要里 `playback.low_bright=false`、`fg_guard=true`，导出时运行日志只从 07:57:19 进程重建后开始，凌晨日志已丢。
+- 原因：任务到点但当前不在游戏（熄屏/锁屏/其他界面）时，`Engine.tick()` 和 `guardTick()` 都不派任务，只停在待执行；低亮度悬浮窗只有在真正挂上后才有 `FLAG_KEEP_SCREEN_ON`。只要悬浮窗没挂上/被系统移除、或手动按电源键锁屏，夜里就会一直停到回游戏才补跑。旧版还缺两个证据：没记录低亮度到底有没有生效，也没有把夜间状态变化落盘，进程一重启日志全丢。
+- 新增 `RuntimeTrace.java`：把「亮屏/熄屏、游戏在前台/离开、低亮度生效/结束、自动运行开/暂停、任务到点但不在游戏」等关键状态变化追加写入私有文件 `runtime_trace.txt`，保留最近 120 条，进程重启/更新后仍可导出；诊断包新增「运行保护 / 亮屏轨迹」一节。
+- `DimHang.java` 加固：悬浮窗增加 `View.setKeepScreenOn(true)` 与 `SCREEN_DIM_WAKE_LOCK` 第二层常亮（释放时一并回收）；每 2 秒由 `Engine.guardTick()` 补挂一次低亮度悬浮窗，`addView` 失败或悬浮窗被系统移除后会自动重试；生效/结束各写一条日志，诊断报告新增「屏幕状态 / 低亮度开关 / 低亮度悬浮窗是否生效 / 当前状态」。
+- `Engine.java`：`guardTick()` 把「离开游戏暂停 / 任务到点但不在游戏 / 回到游戏自动继续」写入持久化轨迹；开始自动运行时若 `low_bright` 为关，日志明确提示「夜间屏幕会自动息屏，锁屏后会停在待执行」。
+- `MainActivity.java`：低亮度开关下方实时显示「已保存开启 · 生效中（屏幕常亮，背光约 1%）」或「已保存开启 · 等切到游戏后生效 / 当前不在游戏」等状态，切换开关也写入轨迹。
+- 验证：Android 17 模拟器安装 `versionCode=75 / versionName=1.74`；`GuofangDebug test` 94 PASS / 0 FAIL；APK（381.4 KB）。
+
+## 87. v1.75：缤纷果坊智能选果「已到提交面板却被判没到」修复（截屏限频 + 面板轮询 + 探针图）
+
+- 现场（诊断包 `20270102_090558`，安卓 v1.73，小米 M154FF 2624×1208）：09:03:59 起智能选果首交路线 12 步全部执行（最后一步 09:04:23 点击 (1988,656) 正好是打开提交面板的那一下），09:04:24 立刻记「⚠ 智能选果：首交路线在到达提交面板前就结束了，转回旧流程」。旧流程重跑首交又被记成「首次提交完成」，接着果坊连交第 2 步相似度 -0.106 失败结束。实际录制没问题，是识别时机/系统限频导致误判。
+- 根因：
+  1. `replaySeg` 的 `gfPanelIntercept` 钩子只在每一步「执行前」检查面板，最后一步点开面板后没有检查；
+  2. `runVerified` 结束校验连拍 3 帧（第 1 帧命中就直接返回），返回后 `gfOpenPanelIntercept` 立刻调 `gfPanelVisible()` 再截一帧，两次 `AccessibilityService.takeScreenshot` 间隔小于 Android 11+ 强制的 333ms 限频，系统回调 `onFailure(ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT)`，`screenshot()` 返回 null → 判定「没到面板」；
+  3. 旧代码只截这一帧、没有轮询重试，`gfPanelVisible` 也不记录失败原因/画面。
+- 修复：
+  1. `FarmAccessibilityService.screenshot()` 加全局最小间隔 420ms 节流（跨所有调用方），避开 333ms 限频；
+  2. `replaySeg` 在路线全部步骤走完且 `afterMs` 等待结束后，若处于 `gfPanelIntercept` 状态立刻再查一次面板，命中直接置 `gfPanelReached`；
+  3. `gfOpenPanelIntercept` 路线结束后若仍未判定到面板，按 380ms 间隔最多轮询 12 次（约 5 秒，覆盖系统限频和面板弹出动画）；识别到面板会写「🎯 智能选果：已停在提交面板…」日志；
+  4. `GuofangPanelOcr.probePanel` 输出面板探测轨迹（原图尺寸、白带区间/宽度比例、白色行占比、被拒原因），白带门槛放宽到宽 >12% 且右边界 >80%、白行 ≥35% 屏高（参考帧 1504×940 实测仍准确：f_0033 有面板、f_0059 无面板、f_0061 有面板 0 卡）；
+  5. 仍没识别到面板时，把当时整屏存一张 `probe_*.jpg`（最长边 1280）进诊断包 diag_img，并在「最近 OCR」里记录探测轨迹，下次可直接看画面核对。
+- 验证：Android 17 模拟器安装 `versionCode=76 / versionName=1.75`；`GuofangDebug test` 94 PASS / 0 FAIL；APK 381.4 KB。首交/连交录制不用重录，仍是录到提交面板出现为止。
+
+## 88. v1.76：手机横屏奖励通栏横幅可关闭 + 录制悬浮条缩成左上角小胶囊不挡仓库
+
+- 现场一（录屏 `Screenrecorder-2027-01-02-09-09-39-205.mp4`，2624×1208）：活动结算倒计时结束后弹出手机横屏版「恭喜获得」通栏横幅，4 张奖励卡 + 底部「点击空白区域关闭」，没有平板竖版弹窗右上角的黄色圆形 X；旧 `findRewardClose` 一直返回空，兜底点 (0.74W, 0.19H) 落在横幅外的深色背景，横幅一直关不掉。
+- 修复一：`GuofangPanelOcr` 新增 `looksLikeRewardBanner(Bitmap)` 与 `findRewardDismissPoint(Bitmap)`。横屏横幅左右两侧 12 个米白底色采样点（x=5%/10%/90%/95%，y=30%/45%/60%）至少 80% 满足 r>225、g>210、b>140 即判定通栏横幅；关闭点优先用旧黄色圆 X，否则点横幅右侧空白处 (0.86W, 0.55H)，避开奖励卡片和顶部黄色箭头。录屏 t023～t026 四帧实测 12/12 命中、关闭点 (2257,664)；旧竖版弹窗参考帧 f_0053 为 0/12 不误判、仍走旧 X。`Engine.gfWaitSubmitAndCloseDialog()` 改用 `findRewardDismissPoint`；电脑端 `guofang_panel.py` / `farm_client.py` 同步。
+- 现场二（截图 `Screenshot_2027-01-02-09-22-55-586`）：录制悬浮条是两行、横贯顶部到约 87% 宽，挡住了右上角「仓库 / 社交 / 更多玩法」，而且按下整个条区域会被吞掉。
+- 修复二：重写 `RecorderOverlay.java`——顶部提示改成左上角一行紧凑胶囊 `● 录制中 · N 步` + 独立小按钮 `■ 结束`，18dp 圆角深色玻璃底、1dp 细描边，默认只占左上角（状态栏下 4dp），不再横跨全屏；胶囊可按住「■ 结束」拖动，位置存 SharedPreferences `ym_rec_overlay`，重启后记住；点胶囊文字区不再吞触摸，改为转发给录制捕获层照常记步骤并补发给游戏，只有「■ 结束」按钮自己消费点击（轻点结束、按住拖动）；补放手势期间胶囊与捕获层一起临时 `FLAG_NOT_TOUCHABLE`，让点击真正落到游戏按钮上。
+- 验证：`GuofangDebug test` 94 PASS / 0 FAIL；APK `versionCode=77 / versionName=1.76`（385.4 KB），Android 17 模拟器安装与版本核验通过。已发布 GitHub Release，App 内「检测更新」可直接看到 v1.76。
