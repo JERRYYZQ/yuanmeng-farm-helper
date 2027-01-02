@@ -1,0 +1,41 @@
+name: temp diag v1.78
+on:
+  push:
+    paths:
+      - '.diag_v178'
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p dist
+          {
+            echo '=== gh release download ==='
+            gh release download v1.77-pc3.11 --repo JERRYYZQ/yuanmeng-farm-helper -p 'yuanmeng-farm-helper-winui3-v3.11.zip' -p 'yuanmeng-farm-helper-win7-v2.8.zip' -p 'yuanmeng-farm-helper-winui3-source-v3.11.zip' -D dist 2>&1
+            echo "gh_exit=$?"
+            echo '=== curl apk ==='
+            curl -sSL -f --retry 2 'https://envs.sh/N7bpMxyw.apk' -o dist/a.apk 2>&1
+            echo "curl_apk_exit=$?"
+            echo '=== curl zip ==='
+            curl -sSL -f --retry 2 'https://envs.sh/qnP26jcr.zip' -o dist/s.zip 2>&1
+            echo "curl_zip_exit=$?"
+            echo '=== stat ==='
+            stat -c '%n %s' dist/* 2>&1
+            echo '=== sha ==='
+            sha256sum dist/a.apk dist/s.zip 2>&1
+            echo '=== head of apk ==='
+            head -c 200 dist/a.apk | tr -cd '[:print:]\n' 2>&1
+            echo
+          } > diag_v178.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diag_v178.txt
+          git commit -m 'debug: v1.78 diagnostics' || true
+          git push
