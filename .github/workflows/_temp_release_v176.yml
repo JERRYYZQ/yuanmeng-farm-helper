@@ -1,0 +1,85 @@
+name: temp-release-v176
+on:
+  push:
+    paths:
+      - .release_v176
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Update docs
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://envs.sh/P0tmjLZS.md" -o README.md
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "https://envs.sh/Qa5N4XpZ.md" -o docs/README-android.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/README-android.md
+          if git diff --cached --quiet; then
+            echo "docs unchanged"
+          else
+            git commit -m "docs: 安卓 v1.76 说明与下载表更新"
+            git push origin HEAD:main
+          fi
+      - name: Download assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rel
+          dl() {
+            url="$1"; out="$2"
+            for i in 1 2 3 4 5; do
+              echo "== downloading $out try $i =="
+              if curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 -o "$out" "$url"; then
+                ls -l "$out"
+                return 0
+              fi
+              sleep 4
+            done
+            echo "FAILED $out"
+            return 1
+          }
+          dl "https://envs.sh/VBVjeGyi.apk" /tmp/rel/yuanmeng-farm-helper-android-v1.76.apk
+          dl "https://envs.sh/oN1RKtnt.zip" /tmp/rel/yuanmeng-farm-helper-android-source-v1.76.zip
+          gh release download "v1.73-pc3.11" -D /tmp/rel -p "yuanmeng-farm-helper-winui3-v3.11.zip" -p "yuanmeng-farm-helper-win7-v2.8.zip" -p "yuanmeng-farm-helper-winui3-source-v3.11.zip"
+          sha256sum /tmp/rel/*
+          ls -lh /tmp/rel
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/notes.md <<'EOF'
+          ## v1.76 · 横屏奖励横幅关闭 + 录制悬浮胶囊不挡操作 + 智能选果面板修复
+
+          ### 本版修复（安卓 v1.76 / versionCode 77）
+          - **手机横屏发放奖励通栏横幅可关闭**：真机录屏 `Screenrecorder-2027-01-02-09-09-39-205.mp4` 显示横屏「恭喜获得」是通栏横幅 + 底部「点击空白区域关闭」，没有平板竖版弹窗右上角黄色圆形 X；旧版一直找不到关闭按钮，兜底点落在横幅外。现新增 `looksLikeRewardBanner`（左右 12 个米白采样点 ≥80%）与 `findRewardDismissPoint`：旧竖版弹窗仍点右上角 X，手机横屏通栏横幅点右侧空白处 `(0.86W, 0.55H)`。真机 t023～t026 四帧 12/12 命中、关闭点 (2257,664)，旧竖版参考帧 0/12 不误判。
+          - **录制悬浮条不再挡「仓库/社交/更多玩法」**：从横贯顶部的两行大条改成左上角一行紧凑胶囊 `● 录制中 · N 步` + 独立小按钮 `■ 结束`（18dp 圆角深色玻璃底 + 1dp 细描边）；点胶囊文字区不再吞触摸，而是照常记步骤并补发给游戏；只有「■ 结束」自己消费点击（轻点结束 / 按住拖动，位置存本机记忆）；补放手势期间胶囊与捕获层一起临时透传；只覆盖左上角一小块，不再压到右上角按钮。
+          - **缤纷果坊智能选果「已到提交面板却被判没到」修复（v1.75 延续）**：`FarmAccessibilityService.screenshot()` 全局 420ms 节流避开 Android 11+ 333ms 截屏限频；首交/连交路线全部步骤走完且等待结束后补查一次提交面板；`gfOpenPanelIntercept` 按 380ms 间隔最多轮询 12 次（约 5 秒）；识别失败存 `probe_*.jpg` 探针图进诊断包。首交和连交仍只录到提交面板完整出现，不点果卡/全部/提交按钮。
+          - **保留**：v1.74 隔夜低亮度挂机保活与持久化亮屏轨迹；v1.73 面板已有勾选逐颗校准（预选 2029 → 2000 只留 6 果）；v1.72 个人 2000 / 团队 8000 智能选果规则（个人不够 2000 也照常提交，个人满 2000 即停）。
+          - **电脑端同步**：`guofang_panel.py` / `farm_client.py` 同步横屏通栏奖励横幅关闭点。
+
+          ### 安装包 / 源码
+          - 安卓：`yuanmeng-farm-helper-android-v1.76.apk`（versionCode 77 / v1.76，385.4 KB）
+          - 安卓源码：`yuanmeng-farm-helper-android-source-v1.76.zip`
+          - Windows 10/11：`yuanmeng-farm-helper-winui3-v3.11.zip`（WinUI 3，内置 Python 3.12，协议 3.11）
+          - Windows 7/32 位：`yuanmeng-farm-helper-win7-v2.8.zip`（内置 Python 3.8，v2.8）
+          - 电脑版源码：`yuanmeng-farm-helper-winui3-source-v3.11.zip`
+
+          ### 验证
+          - 安卓模拟器 `GuofangDebug test`：94 PASS / 0 FAIL；APK `versionCode=77 / versionName=1.76`。
+          - Python 回归：`test_guofang_v172.py` 68 项、`test_guofang_v166.py` 18 项全过；真机横幅帧关闭点 (2257,664)，旧竖版帧仍走右上角 X。
+          EOF
+          TAG="v1.76-pc3.11"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" /tmp/rel/* --clobber
+            gh release edit "$TAG" --title "v1.76 · 横屏奖励横幅关闭 + 录制悬浮胶囊不挡操作 + 智能选果面板修复" --notes-file /tmp/notes.md --latest
+          else
+            gh release create "$TAG" /tmp/rel/* --title "v1.76 · 横屏奖励横幅关闭 + 录制悬浮胶囊不挡操作 + 智能选果面板修复" --notes-file /tmp/notes.md --target main --latest
+          fi
