@@ -1,6 +1,6 @@
 # 元梦农场助手 · 安卓版 使用说明
 
-> 版本 1.78 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
+> 版本 1.79 · 已针对 **Android 17（API 37）** 编译适配，同时兼容 **Android 11 ~ 16**（minSdk 30）。
 > 独立 APK，直接装在手机 / 平板上用；和电脑版是两套程序，**录制数据不通用**，要在手机上重新录一遍。
 
 ---
@@ -1753,3 +1753,12 @@ v1.26 补：
 - 修复三（公共前缀比较）：`sameStep` 对 `swipe` 步比较起点、终点与时长（误差 0.03/0.05/250ms），不再只看按下点；诊断里两条路线第 4 步起点只差 0.01 但方向完全相反，旧逻辑会误判成公共前缀 4 步而跳过备用路线第 1 段反方向拖动，现在正确算公共前缀 3 步、从备用路线第 4 步开始。
 - 修复四（路线走完没到面板）：`endmismatch` 时若还有备用路线，也从分岔处改走备用路线，不再直接回退旧流程重跑主路线。
 - 验证：`GuofangDebug test` 109 PASS / 0 FAIL（新增 6 项路线公共前缀/反方向拖动断言，复刻诊断包两条路线前 6 步）；APK `versionCode=79 / versionName=1.78`（389.4 KB），Android 17 模拟器安装与版本核验通过。已发布 GitHub Release，App 内「检测更新」可直接看到 v1.78。
+
+## 91. v1.79：低亮度挂机升级「99% 近黑遮罩」，贴近也几乎看不出画面，同时点击/拖动/截屏识别照常
+
+- 背景：v1.43~v1.78 只把悬浮窗的 `LayoutParams.screenBrightness` 压到 `0.01f`（约系统最低背光 1%），夜里贴近仍能直接看清画面。
+- 实现一（近黑无障碍遮罩）：`DimHang` 改用 `TYPE_ACCESSIBILITY_OVERLAY` 无障碍窗口，铺满全屏、`lp.alpha=0.99f`（99% 黑、约 1% 透光），底色纯黑；仍保持 `screenBrightness=0.01f` + `FLAG_KEEP_SCREEN_ON` + `PARTIAL_WAKE_LOCK` + `SCREEN_DIM_WAKE_LOCK` 常亮。无障碍窗口属于 Android 12+ 触摸规则里的可信窗口，`FLAG_NOT_TOUCHABLE` 下任意不透明度都能穿透触摸；无障碍服务未连接时才退回 `TYPE_APPLICATION_OVERLAY`（受 Android 12+ 限制只能 0.8 不透明度，80% 黑）。
+- 实现二（Android 14+ 截屏不拍遮罩）：`FarmAccessibilityService` 申请 `flagRetrieveInteractiveWindows`，截屏优先用 `takeScreenshotOfWindow(活动游戏窗口 id)`，只截游戏应用窗口本身，99% 遮罩和系统栏都不进截图；同时校验返回图宽高比与当前全屏一致，差超过 2% 自动退回整屏截屏。只匹配 `isActive()` 的活动窗口，避免把压在后层的旧游戏/其他窗口截进来。
+- 实现三（Android 11~13 / 窗口截屏失败兜底）：整屏 `takeScreenshot` 前由 `DimHang.liftForCapture()` 把遮罩视图临时变全透明并等 56ms 一帧（背光仍是最低），截完 `restoreAfterCapture()` 立刻恢复纯黑；截屏与恢复用计数嵌套，互不串扰。
+- 实现四（自动收放）：切到其他 App / 通知栏 / 来电、回到助手界面、暂停、急停时自动撤掉遮罩并恢复亮度；无障碍服务断开时 `onAccessibilityServiceLost()` 立即撤掉遮罩，服务回来后由 `Engine` 每 2 秒 `DimHang.refresh()` 自动重挂；设置页开关下状态实时显示「生效中（近黑遮罩 99% + 背光约 1%，屏幕常亮）」。
+- 验证（Android 17 API 37 模拟器，`adb --es debug_dim test` 自测 `dim_selftest.txt`）：遮罩前 App 窗口平均亮度 `237.8` → 盖 99% 遮罩后的整屏平均亮度 `1.916`（约 0.8%，darkEnough=true）；遮罩生效期间用 `takeScreenshotOfWindow` 只截 App 窗口平均亮度 `237.8`（与遮罩前一致，windowUnaffected=true）；生产 `screenshot()` 自动走整屏兜底平均亮度 `237.3`（prodUnaffected=true）；5 秒预览结束后 `afterPreviewActive=false`，遮罩自动撤掉；遮罩期间 `adb shell input tap` 点在「开始自动运行」按钮上成功触发自动运行，穿透触摸有效；整体 `PASS=true`。`GuofangDebug test` 109 PASS / 0 FAIL。APK `com.jerry.ymfarm` `versionCode=80 / versionName=1.79`（393.4 KB），已发布 GitHub Release 供 App 内检测更新。
