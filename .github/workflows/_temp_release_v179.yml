@@ -1,0 +1,29 @@
+name: temp-release-v179
+on:
+  push:
+    paths:
+      - '.release_v179'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download v1.78-pc3.11 -R JERRYYZQ/yuanmeng-farm-helper --dir dist --pattern 'yuanmeng-farm-helper-winui3-v3.11.zip' --pattern 'yuanmeng-farm-helper-win7-v2.8.zip' --pattern 'yuanmeng-farm-helper-winui3-source-v3.11.zip'
+          curl -fsSL 'https://envs.sh/tGDZcuSu.apk' -o dist/yuanmeng-farm-helper-android-v1.79.apk
+          curl -fsSL 'https://envs.sh/nZE7oLDB.zip' -o dist/yuanmeng-farm-helper-android-source-v1.79.zip
+          test "$(stat -c%s dist/yuanmeng-farm-helper-android-v1.79.apk)" = "402804"
+          test "$(stat -c%s dist/yuanmeng-farm-helper-android-source-v1.79.zip)" = "532233"
+          printf '%s\n' '2b29c6591f794fe03a88ea2ae6522dbe25fcb4f5b57ad8063cf9041620c5e290  dist/yuanmeng-farm-helper-android-v1.79.apk' 'eaa5cfc08ae253a2b63653810470c71710f05fab6d1e55290a22b4067e3a4b1d  dist/yuanmeng-farm-helper-android-source-v1.79.zip' > sha.txt
+          sha256sum -c sha.txt
+          ls -l dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.79-pc3.11 dist/* --repo JERRYYZQ/yuanmeng-farm-helper --title 'v1.79-pc3.11 · 安卓近黑挂机遮罩 + 果坊走错方向退回' --latest --notes "安卓 v1.79（versionCode 80）：低亮度挂机升级 99% 近黑无障碍遮罩 + 背光约 1% + 屏幕常亮，贴近也几乎看不出画面；无障碍可信窗口触摸穿透，点击拖动照常；Android 14+ 用 takeScreenshotOfWindow 只截活动游戏窗口避开遮罩，Android 11~13 截屏瞬间临时透明再恢复；保留 v1.78 果坊走错方向在点 NPC 前识别、退回分岔点改走备用路线。GuofangDebug 109 PASS / 0 FAIL，debug_dim 自测 PASS=true。"
