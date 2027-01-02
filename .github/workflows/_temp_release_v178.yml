@@ -13,15 +13,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          set -uxo pipefail
           mkdir -p dist
-          gh release download v1.77-pc3.11 --repo JERRYYZQ/yuanmeng-farm-helper -p 'yuanmeng-farm-helper-winui3-v3.11.zip' -p 'yuanmeng-farm-helper-win7-v2.8.zip' -p 'yuanmeng-farm-helper-winui3-source-v3.11.zip' -D dist
-          curl -fsSL 'https://envs.sh/N7bpMxyw.apk' -o dist/yuanmeng-farm-helper-android-v1.78.apk
-          curl -fsSL 'https://envs.sh/qnP26jcr.zip' -o dist/yuanmeng-farm-helper-android-source-v1.78.zip
-          test "$(stat -c%s dist/yuanmeng-farm-helper-android-v1.78.apk)" = '398708'
-          test "$(stat -c%s dist/yuanmeng-farm-helper-android-source-v1.78.zip)" = '524480'
-          echo 'f8f8515c63afcccea29674e2c31fd48c73ef4a691687db56000a70d08883af1e5  dist/yuanmeng-farm-helper-android-v1.78.apk' | sha256sum -c -
-          ls -l dist
+          gh release download v1.77-pc3.11 --repo JERRYYZQ/yuanmeng-farm-helper -p 'yuanmeng-farm-helper-winui3-v3.11.zip' -p 'yuanmeng-farm-helper-win7-v2.8.zip' -p 'yuanmeng-farm-helper-winui3-source-v3.11.zip' -D dist || exit 11
+          curl -fL --retry 3 'https://envs.sh/N7bpMxyw.apk' -o dist/yuanmeng-farm-helper-android-v1.78.apk || exit 12
+          curl -fL --retry 3 'https://envs.sh/qnP26jcr.zip' -o dist/yuanmeng-farm-helper-android-source-v1.78.zip || exit 13
+          stat -c '%n %s' dist/*
+          sha256sum dist/yuanmeng-farm-helper-android-v1.78.apk dist/yuanmeng-farm-helper-android-source-v1.78.zip
+          test "$(stat -c%s dist/yuanmeng-farm-helper-android-v1.78.apk)" = '398708' || exit 14
+          test "$(stat -c%s dist/yuanmeng-farm-helper-android-source-v1.78.zip)" = '524480' || exit 15
+          echo 'f8f8515c63afcccea29674e2c31fd48c73ef4a691687db56000a70d08883af1e5  dist/yuanmeng-farm-helper-android-v1.78.apk' | sha256sum -c - || exit 16
       - name: Create latest release
         env:
           GH_TOKEN: ${{ github.token }}
