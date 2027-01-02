@@ -15,10 +15,10 @@ jobs:
       - name: Update docs
         run: |
           set -euo pipefail
-          curl -fsSL "https://litter.catbox.moe/ljcopo.md" -o README.md
-          curl -fsSL "https://litter.catbox.moe/9ebobl.md" -o docs/README-android.md
-          curl -fsSL "https://litter.catbox.moe/3biw8l.md" -o docs/README-winui3.md
-          curl -fsSL "https://litter.catbox.moe/yy7ut2.md" -o docs/README-win7.md
+          curl -fsSL --retry 3 "https://litter.catbox.moe/ljcopo.md" -o README.md
+          curl -fsSL --retry 3 "https://litter.catbox.moe/9ebobl.md" -o docs/README-android.md
+          curl -fsSL --retry 3 "https://litter.catbox.moe/3biw8l.md" -o docs/README-winui3.md
+          curl -fsSL --retry 3 "https://litter.catbox.moe/yy7ut2.md" -o docs/README-win7.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md docs/README-android.md docs/README-winui3.md docs/README-win7.md
@@ -32,11 +32,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/rel
-          curl -fsSL "https://litter.catbox.moe/jwg7a0.apk" -o /tmp/rel/yuanmeng-farm-helper-android-v1.73.apk
-          curl -fsSL "https://litter.catbox.moe/vl1aio.zip" -o /tmp/rel/yuanmeng-farm-helper-android-source-v1.73.zip
-          curl -fsSL "https://litter.catbox.moe/bpnsby.zip" -o /tmp/rel/yuanmeng-farm-helper-winui3-v3.11.zip
-          curl -fsSL "https://litter.catbox.moe/7fsrke.zip" -o /tmp/rel/yuanmeng-farm-helper-winui3-source-v3.11.zip
-          curl -fsSL "https://litter.catbox.moe/qtdiie.zip" -o /tmp/rel/yuanmeng-farm-helper-win7-v2.8.zip
+          dl() {
+            url="$1"; out="$2"
+            for i in 1 2 3 4 5; do
+              echo "== downloading $out try $i =="
+              if curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 900 -o "$out" "$url"; then
+                ls -l "$out"
+                return 0
+              fi
+              sleep 4
+            done
+            echo "FAILED $out"
+            return 1
+          }
+          dl "https://litter.catbox.moe/jwg7a0.apk" /tmp/rel/yuanmeng-farm-helper-android-v1.73.apk
+          dl "https://litter.catbox.moe/vl1aio.zip" /tmp/rel/yuanmeng-farm-helper-android-source-v1.73.zip
+          dl "https://litter.catbox.moe/bpnsby.zip" /tmp/rel/yuanmeng-farm-helper-winui3-v3.11.zip
+          dl "https://litter.catbox.moe/7fsrke.zip" /tmp/rel/yuanmeng-farm-helper-winui3-source-v3.11.zip
+          dl "https://litter.catbox.moe/qtdiie.zip" /tmp/rel/yuanmeng-farm-helper-win7-v2.8.zip
           ls -lh /tmp/rel
       - name: Create release
         env:
