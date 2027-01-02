@@ -1,4 +1,4 @@
-# 元梦农场助手 · WinUI 3 电脑版（v3.10 · 真实引擎版）
+# 元梦农场助手 · WinUI 3 电脑版（v3.11 · 真实引擎版）
 
 用微软最新的 **WinUI 3（Windows App SDK 2.7.2）+ .NET 10** 做的电脑版界面，v2.1 起它不再是「界面预览」——背后直接连着原电脑版的真实回放引擎，**界面上的每个开关都会真正生效并写回 `farm_config.json`**。
 
@@ -17,7 +17,7 @@ farm_service.py（Python 后端服务：把 farm_client.py 的 FarmClient 用隐
 
 ## 运行
 
-1. 解压 `元梦农场助手_WinUI3电脑版_v3.10.zip`（zip 里就是 `publish_v310` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py / guofang_ocr.py / guofang_panel.py`）。
+1. 解压 `元梦农场助手_WinUI3电脑版_v3.11.zip`（zip 里就是 `publish_v311` 整个目录：exe、.NET 10 与 Windows App SDK 自包含运行时、`python\` 便携 Python 3.12 运行时（带 tkinter + Pillow）、`farm_service.py / farm_client.py / ym_farm_bot.py / countdown_ocr.py / guofang_ocr.py / guofang_panel.py`）。
 2. 双击 `元梦农场助手.exe`，弹 UAC 点「是」（游戏模拟器是管理员权限跑的，钩子/截屏也要同样权限，和旧版 `元梦农场助手.bat` 一样）。
 3. **不用装任何东西**：v2.2 起 Python 随压缩包自带，exe 优先用同目录 `python\python.exe`；目标电脑不需要装 Python / .NET / WinUI，解压到任意目录双击就能录制、回放。只有你删掉了 `python` 文件夹时才会退回找系统 Python（`YMFARM_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python3*` → PATH），找不到用「模拟预览」。
 
@@ -208,6 +208,15 @@ v3.5 · WinUI 3 · Windows App SDK 2.7.2 · .NET 10 · Mica 云母 · 真实回�
 - 日志逐次打印「📊 果坊积分：团队 X/8000，个人 Y/2000」，结果写明最终积分；运行页文案说明新规则。
 - `farm_service.py` 协议 3.9；`AppState.AppVersion`、侧栏、设置页更新为 v3.9；`APP_VERSION = 2.6`。
 - 验证：`test_guofang_v166.py` 18 项全过（含录屏帧 0/0、450/450、遮挡帧）；`test_guofang_v165.py` 回归；WinUI v3.9 自包含发布启动正常。
+
+## v3.11：缤纷果坊智能选果入口修复 + 面板预选校准（与安卓 v1.73 / Win7 v2.8 同步）
+
+- 真机诊断包 `20270102_080445`（安卓 v1.72）显示：从发射器/房间出发时开场看不到积分牌，旧 `_gf_submit_cycle` 只在开场 `sr0.ok` 时才走智能选果，读不到就直接回退旧流程；旧流程跑完首交路线到达提交面板就记「首次提交完成（1/7）」，随后连交从面板起手时第 1 步指纹只有 0.066 对不上而结束。
+- `farm_client._gf_submit_cycle`：开场读不到积分牌也先尝试 `_gf_submit_cycle_smart(sr0=None)`，由首交路线走到提交面板再读分；只有首交路线根本没走到面板（智能流程返回 False）才回退旧流程。
+- `_gf_submit_cycle_smart`：支持 `sr0=None` / `ok=False`，开场未知时积分按 0 起算，到提交面板后 `_gf_read_score_retry` 读真实积分牌再决定；个人 ≥2000 在面板直接停。
+- `_gf_select_and_submit_smart`：兼容面板已有旧勾选（例如被「全部」全选成 2029 分）。逐颗点卡读「提交可得」差值校准每颗分值与当前勾选状态，再按 `choose_subset` 的 `want[]` 只点击 `selected[i] != want[i]` 的卡（取消多余、补选缺口），读面板实测总分后提交。
+- `farm_service.py` 协议 3.11；`AppState.AppVersion`、侧栏、设置页更新为 v3.11；`APP_VERSION = 2.8`；运行页说明文案同步。
+- 验证：`test_guofang_v172.py` 68 项全过（含预选 2029 → 2000、`sr0=None` 到面板读 `1950` 只补 `50`、入口日志），`test_guofang_v166.py` 18 项、`test_guofang_v165.py`、`test_guofang_v163.py`、`test_recovery_v164.py` 33 项回归全过；WinUI v3.11 自包含发布构建成功。
 
 ## v3.10：缤纷果坊智能选果提交（与安卓 v1.72 / Win7 v2.7 同步）
 

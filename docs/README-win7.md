@@ -1,4 +1,4 @@
-# 元梦农场助手 · 电脑版 Win7 通用版（经典窗口界面 · 解压即用 · v2.7）
+# 元梦农场助手 · 电脑版 Win7 通用版（经典窗口界面 · 解压即用 · v2.8）
 
 ## 为什么 Win7 是这个版本
 
@@ -171,3 +171,11 @@
 - 新增 `guofang_panel.py`（随包自带）：提交面板定位、读「提交可得：N积分」、4×4 活动果卡（彩色像素过滤空面板灰字）、提交按钮、奖励弹窗识别与关闭点、`choose_subset` 0/1 子集和选果策略。
 - `ym_farm_bot.run_steps` 支持步间 `step_hook` 与 `last_stopped_early`；`farm_client._gf_submit_cycle` 开场读到积分牌后优先走智能选果：首交/连交路线只用来走到面板，逐颗点果探分值，按个人缺口精准选果、取消多余卡、提交并关奖励弹窗，读积分牌实测继续下一批；个人满 2000 / 倒计时 / 急停 / 无果 / 无面板自动停；面板识别不可用回退 v2.6 兜底。`APP_VERSION = 2.7`。
 - 兼容 Python 3.8.10（包内自带 32/64 位）；验证：`test_guofang_v172.py` 59 项全过，`test_guofang_v166.py` / `test_guofang_v165.py` / `test_guofang_v163.py` 回归全过，内置 Python 3.8.10 导入通过。
+
+## v2.8：缤纷果坊智能选果入口修复 + 面板预选校准（与安卓 v1.73 / WinUI 3 v3.11 同步）
+
+- 真机诊断包 `20270102_080445`（安卓 v1.72）显示：从发射器/房间出发开场读不到积分牌时，旧 `_gf_submit_cycle` 直接回退旧流程，把走完首交路线到提交面板误记成「首次提交完成」，没有选果也没有点提交；随后连交从面板起手因指纹 0.066 对不上结束。
+- `_gf_submit_cycle` 不再用开场积分牌门控：读不到也先走 `_gf_submit_cycle_smart(sr0=None)`，首交路线走到提交面板后再读积分牌并进入智能选果；只有首交路线根本没到提交面板才回退 v2.7 旧流程。
+- `_gf_select_and_submit_smart` 兼容面板已有勾选（如被「全部」选成 2029 分）：逐颗点击读「提交可得」差值校准每颗分值与当前是否勾选，再按 `choose_subset` 的 `want[]` 只点 `selected[i] != want[i]` 的果卡，读最终面板总分后提交。
+- `APP_VERSION = 2.8`；`farm_service.py` 协议 3.11（WinUI 3 v3.11 同步）。验证：`test_guofang_v172.py` 68 项全过，`test_guofang_v166.py` 18 项、`test_guofang_v165.py`、`test_guofang_v163.py`、`test_recovery_v164.py` 33 项回归全过，内置 Python 3.8.10 导入通过。
+- 录制建议：首交与连交路线只录到提交面板完整出现，不点果卡/「全部」/提交按钮。
